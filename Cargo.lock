@@ -244,7 +244,7 @@ dependencies = [
 
 [[package]]
 name = "brise"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "anthropic",
  "base64 0.22.1",

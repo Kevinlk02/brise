@@ -18,6 +18,8 @@ pub struct Config {
     pub nom: String,
     /// Qui écrit ce qui est dit : « windows » (la dictée de Win+H) ou « locale » (Whisper, sans internet).
     pub voix: String,
+    /// La dictée de Windows a déjà marché ici : son panneau peut être caché. Avant cela, il a peut-être une question à poser.
+    pub dictee_vue: bool,
     /// « chrome », « msedge », « firefox »… ou vide pour le navigateur de Windows.
     pub navigateur: String,
     /// Icônes de la barre et de la recherche.
@@ -31,7 +33,7 @@ pub struct Config {
 }
 impl Default for Config {
     fn default() -> Self {
-        Self { epingles: None, usages: HashMap::new(), dossiers: vec![], dock: true, ilot: true, theme: "brise".into(), nom: "Zéphyr".into(), voix: "windows".into(), navigateur: String::new(), icones: "tuiles".into(), bureau: "verre".into(), barre_windows_auto: false, barre_windows_masquee: false }
+        Self { epingles: None, usages: HashMap::new(), dossiers: vec![], dock: true, ilot: true, theme: "brise".into(), nom: "Zéphyr".into(), voix: "windows".into(), dictee_vue: false, navigateur: String::new(), icones: "tuiles".into(), bureau: "verre".into(), barre_windows_auto: false, barre_windows_masquee: false }
     }
 }
 

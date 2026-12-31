@@ -82,6 +82,33 @@ fn recevoir(a: &AppHandle, r: Reponse) {
 /// Ouvre le micro un peu avant l'écoute, ou le referme si le geste est abandonné. Une écoute en cours n'est pas touchée.
 pub fn ouvrir_micro(oui: bool) { if EN_COURS.lock().unwrap().is_none() { envoyer(if oui { "ouvre" } else { "ferme" }); } }
 pub fn par_windows() -> bool { crate::config::lire().voix != "locale" }
+/// Ce que la dictée de Windows demande avant de marcher.
+#[derive(Debug, Clone, Default)]
+#[allow(dead_code)] // version et langue : pour le journal
+struct Terrain { version: u32, accord: bool, micro_refuse: bool, micros: Option<usize>, internet: Option<bool>, langue: u16 }
+fn terrain() -> Terrain {
+    use windows::{core::*, Networking::Connectivity::{NetworkConnectivityLevel, NetworkInformation}, Win32::{System::Registry::*, UI::{Input::KeyboardAndMouse::GetKeyboardLayout, WindowsAndMessaging::{GetForegroundWindow, GetWindowThreadProcessId}}}};
+    let texte = |r: HKEY, c: PCWSTR, v: PCWSTR| { let mut b = [0u16; 64]; let mut n = size_of_val(&b) as u32; unsafe { RegGetValueW(r, c, v, RRF_RT_REG_SZ, None, Some(b.as_mut_ptr() as _), Some(&mut n)).is_ok() }.then(|| String::from_utf16_lossy(b.split(|c| *c == 0).next().unwrap_or_default())) };
+    let (mut oui, mut n) = (0u32, 4u32);
+    let lu = unsafe { RegGetValueW(HKEY_CURRENT_USER, w!("Software\\Microsoft\\Speech_OneCore\\Settings\\OnlineSpeechPrivacy"), w!("HasAccepted"), RRF_RT_REG_DWORD, None, Some(&mut oui as *mut _ as _), Some(&mut n)).is_ok() };
+    let micro = w!("Software\\Microsoft\\Windows\\CurrentVersion\\CapabilityAccessManager\\ConsentStore\\microphone");
+    let internet = NetworkInformation::GetInternetConnectionProfile().ok().and_then(|p| p.GetNetworkConnectivityLevel().ok()).map(|l| l != NetworkConnectivityLevel::None);
+    Terrain {
+        version: texte(HKEY_LOCAL_MACHINE, w!("SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion"), w!("CurrentBuild")).and_then(|t| t.parse().ok()).unwrap_or(0),
+        accord: lu && oui == 1 && !(cfg!(debug_assertions) && std::env::var_os("BRISE_SANS_ACCORD").is_some()),
+        micro_refuse: [HKEY_LOCAL_MACHINE, HKEY_CURRENT_USER].into_iter().any(|r| texte(r, micro, w!("Value")).as_deref() == Some("Deny")),
+        micros: panneau::nombre_de_micros(), internet: Some(internet.unwrap_or(false)),
+        langue: unsafe { GetKeyboardLayout(GetWindowThreadProcessId(GetForegroundWindow(), None)).0 as usize as u16 },
+    }
+}
+impl Terrain {
+    /// Ce qui empêche sûrement la dictée, et que l'utilisateur peut régler.
+    fn obstacle(&self) -> Option<&'static str> {
+        if self.micros == Some(0) { Some("sans-micro") } else if self.micro_refuse { Some("micro") } else if self.internet == Some(false) { Some("internet") } else if !self.accord { Some("accord") } else { None }
+    }
+}
+/// L'accord a déjà été réclamé : au geste suivant, on laisse Windows essayer et poser sa question lui-même.
+static RECLAME: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 /// Vrai si la dictée de Windows écrit dans un logiciel, faux si elle écrit dans la barre.
 static ECRIT: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 /// La dictée de Windows écrit elle-même : dans le logiciel, ou dans la barre, qui transmet la phrase au compagnon.
@@ -93,6 +120,16 @@ fn dicter_par_windows(a: &AppHandle, usage: Usage) {
         return;
     }
     journal::noter(&format!("voix : dictée de Windows ({usage:?})"));
+    let cacher = crate::config::lire().dictee_vue;
+    let t = terrain();
+    if !cacher { journal::noter(&format!("voix : {t:?}")); }
+    if let Some(o) = t.obstacle() {
+        if o != "accord" || !cacher && !RECLAME.swap(true, SeqCst) {
+            journal::noter(&format!("voix : obstacle, {o}"));
+            ECOUTE.store(true, SeqCst);
+            return dire(a, usage, "erreur", o);
+        }
+    }
     if !fenetres::attendre_relachement() { return; }
     ECRIT.store(usage == Usage::Dictee, SeqCst);
     if usage == Usage::Demande {
@@ -101,20 +138,27 @@ fn dicter_par_windows(a: &AppHandle, usage: Usage) {
         let _ = a.emit_to("barre", "vocal", ());
         // Le champ doit avoir le curseur avant que la dictée ne démarre.
         std::thread::sleep(std::time::Duration::from_millis(350));
-    } else { ECOUTE.store(true, SeqCst); dire(a, usage, "debut", ""); }
+        if !cacher { let _ = a.emit_to("barre", "patience", ()); }
+    } else { ECOUTE.store(true, SeqCst); dire(a, usage, if cacher { "debut" } else { "windows-debut" }, ""); }
     let a = a.clone();
-    panneau::dicter(move |m| {
+    panneau::dicter(cacher, move |m| {
         journal::noter(&format!("voix : Windows, {m:?}"));
         let u = if ECRIT.load(SeqCst) { Usage::Dictee } else { Usage::Demande };
+        // Une dictée qui a marché peut se passer du panneau ; après un échec, il redevient visible pour s'expliquer.
+        let vue = m != panneau::Moment::Absente;
+        if crate::config::lire().dictee_vue != vue { crate::config::modifier(|c| c.dictee_vue = vue); }
         match (m, u) {
             (panneau::Moment::Ecoute, Usage::Dictee) => dire(&a, u, "windows", ""),
             (panneau::Moment::Ecoute, _) => { let _ = a.emit_to("barre", "micro-pret", ()); }
             (panneau::Moment::Fin, Usage::Dictee) => dire(&a, u, "windows-fin", ""),
             (panneau::Moment::Fin, _) => {}
-            (panneau::Moment::Absente, _) => { let _ = a.emit_to("barre", "fermer", ()); ECOUTE.store(true, SeqCst); dire(&a, u, "erreur", "dictee"); }
+            (panneau::Moment::Absente, Usage::Dictee) => { ECOUTE.store(true, SeqCst); dire(&a, u, "erreur", "dictee"); }
+            // La barre sait si du texte est arrivé malgré tout.
+            (panneau::Moment::Absente, _) => { let _ = a.emit_to("barre", "absente", ()); }
         }
     });
 }
+pub fn absente(a: &AppHandle) { ECOUTE.store(true, SeqCst); dire(a, Usage::Demande, "erreur", "dictee"); }
 /// Commence à écouter. Appelée pendant une écoute, elle la termine avec ce qui a été dit.
 pub fn ecouter(a: AppHandle, usage: Usage) {
     if EN_COURS.lock().unwrap().is_some() { journal::noter("voix : arrêt demandé"); if envoyer("stop") { return; } }
@@ -180,6 +224,20 @@ mod tests {
         for t in ["Désir de vacances.", "Ouvre Claude.", "Le Zéphyr souffle.", "Bonjour, je viens."] { assert_eq!(appel(t, "Zéphyr"), None, "{t}"); }
         assert_eq!(appel("Lia est là.", "Léa"), None);
     }
+    #[test]
+    fn obstacles() {
+        let bon = Terrain { version: 26100, accord: true, micro_refuse: false, micros: Some(1), internet: Some(true), langue: 0x040c };
+        assert_eq!(bon.obstacle(), None);
+        assert_eq!(Terrain { micros: None, ..bon.clone() }.obstacle(), None);
+        assert_eq!(Terrain { accord: false, ..bon.clone() }.obstacle(), Some("accord"));
+        assert_eq!(Terrain { internet: Some(false), ..bon.clone() }.obstacle(), Some("internet"));
+        assert_eq!(Terrain { micro_refuse: true, accord: false, ..bon.clone() }.obstacle(), Some("micro"));
+        assert_eq!(Terrain { micros: Some(0), ..bon }.obstacle(), Some("sans-micro"));
+    }
+    /// Sur un PC où la dictée marche, rien ne doit la bloquer.
+    #[test]
+    #[ignore = "dépend du PC"]
+    fn ce_pc() { let t = terrain(); println!("{t:?}"); assert_eq!(t.obstacle(), None); }
     #[test]
     #[ignore = "demande Python avec faster-whisper"] fn python_trouve() { assert!(python().is_some()); }
 }

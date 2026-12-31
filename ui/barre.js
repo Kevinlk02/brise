@@ -170,4 +170,7 @@ ecouter('ouvrir', image => {
   requestAnimationFrame(() => panneau.classList.add('ouvert'));
   invoke('humeur', { etat: 'ecoute' }); charger();
 });
-ecouter('fermer', fermer); ecouter('vocal', dicter); ecouter('micro-pret', () => { if (vocal) q.placeholder = 'Parle, je t\'écoute…'; }); ecouter('apps', charger); charger();
+ecouter('fermer', fermer);
+// Première dictée sur ce PC : le panneau de Windows est visible et peut poser une question.
+ecouter('patience', () => { if (!vocal || q.value.trim()) return; q.placeholder = 'Suis le petit panneau de Windows…'; clearTimeout(silence); silence = setTimeout(conclure, 45000); });
+ecouter('absente', () => { if (!vocal || q.value.trim()) return; fermer(); invoke('voix_absente'); }); ecouter('vocal', dicter); ecouter('micro-pret', () => { if (!vocal) return; q.placeholder = 'Parle, je t\'écoute…'; if (!q.value.trim()) { clearTimeout(silence); silence = setTimeout(conclure, 10000); } }); ecouter('apps', charger); charger();

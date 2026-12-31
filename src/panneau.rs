@@ -10,6 +10,8 @@ pub enum Moment { Ecoute, Fin, Absente }
 pub static ECOUTE: AtomicBool = AtomicBool::new(false);
 static SUIVI: AtomicBool = AtomicBool::new(false);
 static DEMANDE: AtomicBool = AtomicBool::new(false);
+/// Le panneau peut être caché : la dictée a déjà marché sur ce PC.
+static CACHER: AtomicBool = AtomicBool::new(false);
 static DEPUIS: Mutex<Option<Instant>> = Mutex::new(None);
 
 unsafe fn processus(pid: u32) -> String {
@@ -65,19 +67,29 @@ unsafe fn micro_pris(m: &IAudioSessionManager2) -> Result<bool> {
     }
     Ok(false)
 }
-unsafe fn sessions() -> Result<IAudioSessionManager2> { com(); CoCreateInstance::<_, IMMDeviceEnumerator>(&MMDeviceEnumerator, None, CLSCTX_ALL)?.GetDefaultAudioEndpoint(eCapture, eConsole)?.Activate(CLSCTX_ALL, None) }
+/// Tous les micros branchés : Windows n'écoute pas forcément celui par défaut.
+unsafe fn sessions() -> Result<Vec<IAudioSessionManager2>> {
+    com();
+    let l = CoCreateInstance::<_, IMMDeviceEnumerator>(&MMDeviceEnumerator, None, CLSCTX_ALL)?.EnumAudioEndpoints(eCapture, DEVICE_STATE_ACTIVE)?;
+    Ok((0..l.GetCount()?).filter_map(|i| l.Item(i).ok()?.Activate(CLSCTX_ALL, None).ok()).collect())
+}
+pub fn nombre_de_micros() -> Option<usize> { unsafe { sessions().ok().map(|v| v.len()) } }
 
-/// Démarre (ou arrête, si elle écoute) la dictée de Windows sans son panneau, et raconte ce qui se passe.
-pub fn dicter(dire: impl Fn(Moment) + Send + 'static) {
+/// Démarre (ou arrête, si elle écoute) la dictée de Windows et raconte ce qui se passe.
+/// `cacher` : sans son panneau. Sinon il reste visible, avec plus de temps pour répondre à ses questions.
+pub fn dicter(cacher: bool, dire: impl Fn(Moment) + Send + 'static) {
     *DEPUIS.lock().unwrap() = Some(Instant::now());
     DEMANDE.store(true, SeqCst);
     let deja = SUIVI.swap(true, SeqCst);
+    if !deja { CACHER.store(cacher, SeqCst); }
     // Caché d'avance, le panneau n'a pas le temps de clignoter.
-    if !deja { unsafe { for (h, _) in fenetres_de_windows() { voiler(h); } } }
+    if !deja && cacher { unsafe { for (h, _) in fenetres_de_windows() { voiler(h); } } }
     fenetres::dictee_windows();
     if deja { return; }
     thread::spawn(move || unsafe {
-        let micro = sessions().ok();
+        let micros = sessions().unwrap_or_default();
+        let patience = Duration::from_secs(if cacher { 7 } else { 40 });
+        let mut entendu = false;
         let (mut vu, mut absent, mut ecoute, mut muet, mut dernier) = (false, None::<Instant>, false, None::<Instant>, None::<Instant>);
         let mut siens = vec![];
         loop {
@@ -85,21 +97,21 @@ pub fn dicter(dire: impl Fn(Moment) + Send + 'static) {
             let l = fenetres_de_windows();
             let la = l.iter().any(|(h, cadre)| *cadre && affichee(*h));
             // Les autres cadres de Windows sont rendus tout de suite ; celui de la dictée, seulement une fois bien fermé.
-            for (h, cadre) in &l { if affichee(*h) { voiler(*h); if !siens.contains(h) { siens.push(*h); } } else if vu && *cadre && !siens.contains(h) { devoiler(*h) } }
-            if la { vu = true; absent = None; } else if vu && absent.get_or_insert_with(Instant::now).elapsed() > Duration::from_millis(400) { break; }
+            if CACHER.load(SeqCst) { for (h, cadre) in &l { if affichee(*h) { voiler(*h); if !siens.contains(h) { siens.push(*h); } } else if vu && *cadre && !siens.contains(h) { devoiler(*h) } } }
+            if la { vu = true; absent = None; } else if vu && absent.get_or_insert_with(Instant::now).elapsed() > Duration::from_millis(if cacher || entendu { 400 } else { 2500 }) { if !entendu { dire(Moment::Absente); } break; }
             if dernier.is_none_or(|d| d.elapsed() > Duration::from_millis(100)) {
                 dernier = Some(Instant::now());
-                if micro.as_ref().is_some_and(|m| micro_pris(m).unwrap_or(false)) {
+                if micros.iter().any(|m| micro_pris(m).unwrap_or(false)) {
                     muet = None;
                     if !ecoute {
                         // Relancée sans Brise (Windows + H à la main) : le panneau redevient visible.
                         if !DEMANDE.swap(false, SeqCst) { break; }
-                        ecoute = true; ECOUTE.store(true, SeqCst); dire(Moment::Ecoute);
+                        ecoute = true; entendu = true; ECOUTE.store(true, SeqCst); dire(Moment::Ecoute);
                     }
                 } else if ecoute && muet.get_or_insert_with(Instant::now).elapsed() > Duration::from_millis(500) { ecoute = false; ECOUTE.store(false, SeqCst); dire(Moment::Fin); }
             }
             // Pas de champ de texte, pas d'internet… : Windows l'explique dans son panneau, il faut le laisser voir.
-            if !ecoute && DEPUIS.lock().unwrap().is_some_and(|d| d.elapsed() > Duration::from_secs(5)) && DEMANDE.swap(false, SeqCst) { dire(Moment::Absente); break; }
+            if !ecoute && DEPUIS.lock().unwrap().is_some_and(|d| d.elapsed() > if vu { patience } else { patience.min(Duration::from_secs(12)) }) && DEMANDE.swap(false, SeqCst) { dire(Moment::Absente); break; }
         }
         rendre();
         ECOUTE.store(false, SeqCst);

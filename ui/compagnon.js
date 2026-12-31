@@ -22,7 +22,9 @@ function dire(texte, humeur = 'content', apres = null) {
 const PHRASES = {
   micro: ['Je n\'ai pas accès au micro. Clique ici pour vérifier.', 'ms-settings:privacy-microphone'],
   moteur: ['Mon oreille n\'a pas démarré. Réessaie ; sinon, regarde le journal.'], silence: ['Je n\'ai rien entendu.'],
-  dictee: ['La dictée n\'a pas démarré. Clique d\'abord dans un champ de texte, et vérifie internet.'],
+  'sans-micro': ['Je ne trouve aucun micro sur ce PC. Branche-en un, puis réessaie.'], internet: ['Il me faut internet pour t\'entendre. Vérifie ta connexion.', 'ms-settings:network-status'],
+  accord: ['Windows veut ton accord pour la voix. Clique ici, active la reconnaissance vocale en ligne, puis réessaie.', 'ms-settings:privacy-speech'],
+  dictee: ['La dictée n\'a pas démarré. Réessaie dans un champ de texte : si Windows affiche un message, suis-le.'],
 };
 const CLAUDE = { 'cle-refusee': 'Ta clé Claude est refusée. Reconnecte Claude depuis la recherche.', limite: 'Claude est très demandé. Réessaie dans un instant.', reseau: 'Je n\'arrive pas à joindre Claude.', refus: 'Je ne peux pas t\'aider là-dessus.', cle: 'Claude n\'est pas connecté.' };
 
@@ -85,6 +87,7 @@ export function ecouterCompagnon(i) {
   ecouter('compagnon', charger); ecouter('apps', charger); ecouter('demande', traiter);
   ecouter('voix', ({ etat, texte, dictee }) => {
     if (etat === 'debut') { tour++; montrer('ecoute', 'J\'ouvre le micro…', true); }
+    else if (etat === 'windows-debut') { tour++; montrer('ecoute', 'Première fois : si Windows te pose une question, réponds-lui.', true); }
     else if (etat === 'ecoute') { montrer('ecoute', dictee ? 'J\'écris ce que tu dis. Pour un ordre : « ' + compagnon.nom + ', … »' : "Je t'écoute…", true); }
     else if (etat === 'windows') montrer('ecoute', 'Parle, j\'écris… Clique ici pour arrêter.', true);
     else if (etat === 'windows-fin') dire('Je n\'écoute plus.');

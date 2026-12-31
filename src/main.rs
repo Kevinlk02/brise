@@ -243,6 +243,8 @@ fn lire_notes() -> Vec<String> { std::fs::read_to_string(notes()).unwrap_or_defa
 #[tauri::command(async)]
 fn ecouter(app: AppHandle) { voix::ecouter(app, voix::Usage::Demande) }
 #[tauri::command]
+fn voix_absente(app: AppHandle) { voix::absente(&app) }
+#[tauri::command]
 fn demande(app: AppHandle, texte: String) { ECOUTE.store(true, SeqCst); let _ = app.emit_to("ilot", "demande", texte); }
 #[tauri::command(async)]
 fn chercher_dans_barre(app: AppHandle, texte: String) { ouvrir_barre(&app); let _ = app.emit_to("barre", "texte", texte); }
@@ -453,7 +455,7 @@ fn main() {
     if args.iter().any(|a| a == "--demarrage") { voile::lever(); }
     journal::noter(concat!("Brise ", env!("CARGO_PKG_VERSION"), " démarre"));
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![barre_fermee, demander_barre, lister_apps, icone, ouvrir, chercher_fichiers, fenetre, epingles, favoris, enregistrer_epingles, zone, fond, media_action, minuteur, mesures, batterie, media_temps, copies, copie, lire_notes, ecouter, demande, chercher_dans_barre, compagnon, renommer, demander_claude, connecter_claude, oublier_claude, fermer_app, noter, ouvrir_notes, lire_statut, apparence, changer_apparence, cases_bureau, saisie_bureau, deplacer_icone, menu_icone, fin_ecoute, pret, ilot_priorite, humeur, sonner, etat, commande])
+        .invoke_handler(tauri::generate_handler![barre_fermee, demander_barre, lister_apps, icone, ouvrir, chercher_fichiers, fenetre, epingles, favoris, enregistrer_epingles, zone, fond, media_action, minuteur, mesures, batterie, media_temps, copies, copie, lire_notes, ecouter, voix_absente, demande, chercher_dans_barre, compagnon, renommer, demander_claude, connecter_claude, oublier_claude, fermer_app, noter, ouvrir_notes, lire_statut, apparence, changer_apparence, cases_bureau, saisie_bureau, deplacer_icone, menu_icone, fin_ecoute, pret, ilot_priorite, humeur, sonner, etat, commande])
         .setup(|app| {
             let a = app.handle().clone();
             let _ = APP.set(a.clone());

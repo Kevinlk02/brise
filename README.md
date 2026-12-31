@@ -30,6 +30,12 @@ Il faut Windows 11, en 64 bits. Brise n'a pas été essayée sur Windows 10.
 
 Brise laisse la barre des tâches de Windows en place. Pour la remplacer : clic sur l'heure, puis « Remplacer la barre Windows ».
 
+**La toute première fois que tu parles à Zéphyr**, le petit panneau de dictée de Windows s'affiche : s'il pose une question, réponds-lui. Dès que la dictée a marché une fois, il disparaît.
+
+## Mettre à jour
+
+Télécharge le nouveau `Brise-Installation.exe` et ouvre-le : pas besoin de désinstaller, tes réglages et tes notes sont gardés.
+
 ## Désinstaller
 
 Paramètres de Windows › Applications › Applications installées › **Brise** › Désinstaller. Une case permet d'effacer aussi tes réglages et tes notes.
@@ -46,7 +52,8 @@ Paramètres de Windows › Applications › Applications installées › **Brise
 | Problème | Solution |
 |---|---|
 | La barre Windows ne revient pas | Appuie sur Windows + R, colle `"%LOCALAPPDATA%\Programs\Brise\Brise.exe" --restaurer`, puis Entrée |
-| La voix ne démarre pas | Essaie Windows + H. Si cela ne marche pas non plus : Paramètres › Confidentialité et sécurité › Voix, active la reconnaissance vocale en ligne |
+| La voix ne démarre pas | Clique dans un champ de texte et fais Windows + H. Si cela ne marche pas non plus, vérifie dans Paramètres › Confidentialité et sécurité : « Voix » (reconnaissance vocale en ligne activée) et « Microphone » (accès autorisé) |
+| Zéphyr comprend de travers | La dictée suit la langue du clavier de Windows : choisis le français avec Windows + Espace |
 | Ton antivirus s'inquiète | Brise écoute les touches Ctrl et Maj pour ses gestes, ce qui peut l'alerter. Le code est ici, tu peux le lire |
 | Autre chose | [Décris le problème ici](https://github.com/Kevinlk02/brise/issues/new), avec le fichier `journal.txt` du dossier `%USERPROFILE%\.brise`. Il ne contient jamais tes paroles |
 
