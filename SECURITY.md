@@ -20,7 +20,7 @@ Seule la dernière version est corrigée.
 
 ## Ce que Brise voit
 
-- **Le clavier** : elle surveille les touches pour reconnaître ses gestes (Ctrl, Maj). Elle ne garde et n'envoie aucune frappe : [`src/raccourci.rs`](src/raccourci.rs).
+- **Le clavier** : elle surveille les touches pour reconnaître ses gestes (Ctrl, Maj, Windows). Elle ne garde et n'envoie aucune frappe : [`src/raccourci.rs`](src/raccourci.rs).
 - **Le micro** : seulement pendant un geste ou un clic de ta part.
 - **L'écran** : une image du fond, derrière la barre, pour l'effet de verre. Elle reste en mémoire.
 

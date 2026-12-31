@@ -119,7 +119,7 @@ pub fn installer(moi: &Path) {
     if !poser(moi) { return; }
     if demarrage { systeme::lancer_au_demarrage(&programme()); }
     let (lancer, _) = demander("Brise est installée",
-        "Trois gestes à retenir :\n\n•  Ctrl + Maj : rechercher ou lancer quelque chose\n•  Ctrl tenu 3 secondes : parler à Zéphyr\n•  « quitter » dans la barre de recherche : tout remettre comme avant\n\nTu retrouveras Brise dans le menu Démarrer.", "Lancer Brise", None, TDCBF_CLOSE_BUTTON);
+        "Trois gestes à retenir :\n\n•  Touche Windows, ou Ctrl + Maj : rechercher ou lancer quelque chose\n•  Ctrl tenu 3 secondes : parler à Zéphyr\n•  « quitter » dans la barre de recherche : tout remettre comme avant\n\nTu retrouveras Brise dans le menu Démarrer.", "Lancer Brise", None, TDCBF_CLOSE_BUTTON);
     if lancer { let _ = Command::new(programme()).current_dir(dossier()).spawn(); }
 }
 

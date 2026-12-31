@@ -1,7 +1,8 @@
 //! Ctrl + Maj, tapés seuls et relâchés : la barre.
 //! Ctrl seul, tenu 3 secondes, partout : il écoute. Une autre touche, un clic ou la molette annulent.
+//! La touche Windows, tapée seule : la barre aussi, à la place du menu Démarrer. Windows+E, Windows+L… restent intacts.
 //! Ctrl+Maj+T, Ctrl+C, Ctrl+clic et Ctrl+molette restent intacts.
-use std::{cell::RefCell, time::{Duration, Instant}};
+use std::{cell::RefCell, sync::atomic::{AtomicBool, Ordering::SeqCst}, time::{Duration, Instant}};
 use windows::Win32::{Foundation::*, System::{LibraryLoader::GetModuleHandleW, Threading::*}, UI::{Input::KeyboardAndMouse::*, WindowsAndMessaging::*}};
 
 #[derive(Default)]
@@ -52,8 +53,30 @@ impl Maintien {
         None
     }
 }
+/// La touche Windows ouvre-t-elle Brise ? Le réglage est recopié ici : le crochet ne doit rien attendre.
+pub static TOUCHE_WINDOWS: AtomicBool = AtomicBool::new(true);
+/// Signe les frappes de Brise, pour ne pas y répondre soi-même.
+pub const MOI: usize = 0x42524953;
 #[derive(Default)]
-struct Tout { suivi: Suivi, maintien: Maintien, dire: Option<Box<dyn Fn(Geste)>>, souris: Option<HHOOK> }
+struct Seule { tenue: Option<Instant>, seule: bool }
+impl Seule {
+    /// Vrai quand la touche Windows vient d'être tapée sans rien d'autre. `autre` : Ctrl, Maj ou Alt déjà tenue.
+    fn touche(&mut self, vk: u16, bas: bool, autre: bool, t: Instant) -> bool {
+        if !matches!(VIRTUAL_KEY(vk), VK_LWIN | VK_RWIN) { if bas { self.seule = false; } return false; }
+        if !bas { return self.tenue.take().is_some() && self.seule; }
+        // Tenue, elle se répète. Après un long silence, c'est un nouvel appui : l'écran de verrouillage a gardé le relâchement.
+        if self.tenue.is_none_or(|a| t.duration_since(a) > Duration::from_millis(1200)) { self.seule = !autre; }
+        self.tenue = Some(t);
+        false
+    }
+}
+/// Une touche sans effet, puis le relâchement : Windows voit un raccourci et laisse son menu Démarrer fermé.
+unsafe fn relacher_sans_menu(vk: u16) -> bool {
+    let t = |k: u16, f| INPUT { r#type: INPUT_KEYBOARD, Anonymous: INPUT_0 { ki: KEYBDINPUT { wVk: VIRTUAL_KEY(k), dwFlags: f, dwExtraInfo: MOI, ..Default::default() } } };
+    SendInput(&[t(0xE8, KEYBD_EVENT_FLAGS(0)), t(0xE8, KEYEVENTF_KEYUP), t(vk, KEYEVENTF_KEYUP | KEYEVENTF_EXTENDEDKEY)], size_of::<INPUT>() as i32) == 3
+}
+#[derive(Default)]
+struct Tout { windows: Seule, suivi: Suivi, maintien: Maintien, dire: Option<Box<dyn Fn(Geste)>>, souris: Option<HHOOK> }
 impl Tout {
     fn dire(&self, g: Option<Geste>) { if let (Some(g), Some(f)) = (g, &self.dire) { f(g) } }
     /// La souris n'est surveillée que pendant le maintien de Ctrl.
@@ -75,6 +98,13 @@ unsafe extern "system" fn crochet(n: i32, w: WPARAM, l: LPARAM) -> LRESULT {
         if k.vkCode != 0xE8 {
             let bas = matches!(w.0 as u32, WM_KEYDOWN | WM_SYSKEYDOWN);
             let t = Instant::now();
+            // Les touches envoyées par un programme ne comptent pas (en développement, seulement les nôtres).
+            let vraie = k.dwExtraInfo != MOI && (k.flags.0 & LLKHF_INJECTED.0 == 0 || cfg!(debug_assertions));
+            let tenue = |v: VIRTUAL_KEY| GetAsyncKeyState(v.0 as i32) < 0;
+            if vraie && S.with_borrow_mut(|s| s.windows.touche(k.vkCode as u16, bas, bas && (tenue(VK_CONTROL) || tenue(VK_SHIFT) || tenue(VK_MENU)), t)) && TOUCHE_WINDOWS.load(SeqCst) && relacher_sans_menu(k.vkCode as u16) {
+                S.with_borrow(|s| s.dire(Some(Geste::Barre)));
+                return LRESULT(1);
+            }
             S.with_borrow_mut(|s| {
                 // Un relâchement perdu (écran de verrouillage) ne doit pas bloquer la suite.
                 if bas && s.suivi.gache && GetAsyncKeyState(VK_CONTROL.0 as i32) >= 0 && GetAsyncKeyState(VK_SHIFT.0 as i32) >= 0 { s.suivi = Suivi::default(); }
@@ -129,6 +159,14 @@ mod tests {
         r
     }
     use Geste::*;
+    /// Joue des touches (code, enfoncée, ms) et compte les ouvertures par la touche Windows.
+    fn windows(e: &[(u16, bool, u64)]) -> usize { let (mut s, t) = (Seule::default(), Instant::now()); e.iter().filter(|(k, b, ms)| s.touche(*k, *b, false, t + Duration::from_millis(*ms))).count() }
+    const W: u16 = 0x5B;
+    #[test] fn windows_seule() { assert_eq!(windows(&[(W, true, 0), (W, false, 80)]), 1); assert_eq!(windows(&[(0x5C, true, 0), (0x5C, false, 80), (W, true, 300), (W, false, 350)]), 2); }
+    #[test] fn windows_tenue() { assert_eq!(windows(&[(W, true, 0), (W, true, 500), (W, true, 530), (W, false, 700)]), 1); }
+    #[test] fn windows_raccourci() { for k in [0x45, C, M, 0x27] { assert_eq!(windows(&[(W, true, 0), (k, true, 50), (k, false, 90), (W, true, 95), (W, false, 120)]), 0); } }
+    #[test] fn windows_apres_verrouillage() { assert_eq!(windows(&[(W, true, 0), (0x4C, true, 50), (W, true, 9000), (W, false, 9080)]), 1); }
+    #[test] fn windows_apres_ctrl() { let mut s = Seule::default(); let t = Instant::now(); s.touche(W, true, true, t); assert!(!s.touche(W, false, false, t)); }
     #[test] fn ctrl_3s() { assert_eq!(tenir(&[(C, true, 0), (C, true, 500), (C, true, 4000)], 9000), [Prepare, Micro, Dicte]); }
     #[test] fn ctrl_maj_ctrl() { assert_eq!(tenir(&[(C, true, 0), (M, true, 200), (M, false, 300)], 5000), [Prepare, Micro, Dicte]); }
     #[test] fn deux_tenues() { assert_eq!(tenir(&[(C, true, 0), (M, true, 200), (M, true, 700), (M, true, 2000)], 5000), [Prepare, Micro, Dicte]); }

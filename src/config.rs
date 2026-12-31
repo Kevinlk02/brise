@@ -32,12 +32,14 @@ pub struct Config {
     pub barre_windows_masquee: bool,
     /// Prévenir quand une nouvelle version est prête.
     pub annonces: bool,
+    /// La touche Windows ouvre la barre de Brise au lieu du menu Démarrer.
+    pub touche_windows: bool,
     /// Les copies ne sont plus retenues ; ce choix survit au redémarrage.
     pub copies_pause: bool,
 }
 impl Default for Config {
     fn default() -> Self {
-        Self { epingles: None, usages: HashMap::new(), dossiers: vec![], dock: true, ilot: true, theme: "brise".into(), nom: "Zéphyr".into(), voix: "windows".into(), dictee_vue: false, navigateur: String::new(), icones: "tuiles".into(), bureau: "verre".into(), barre_windows_auto: false, barre_windows_masquee: false, annonces: true, copies_pause: false }
+        Self { epingles: None, usages: HashMap::new(), dossiers: vec![], dock: true, ilot: true, theme: "brise".into(), nom: "Zéphyr".into(), voix: "windows".into(), dictee_vue: false, navigateur: String::new(), icones: "tuiles".into(), bureau: "verre".into(), barre_windows_auto: false, barre_windows_masquee: false, annonces: true, touche_windows: true, copies_pause: false }
     }
 }
 

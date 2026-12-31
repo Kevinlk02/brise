@@ -314,9 +314,9 @@ fn humeur(app: AppHandle, etat: String) { let _ = app.emit_to("ilot", "humeur", 
 #[tauri::command(async)]
 fn sonner() { systeme::sonner() }
 #[derive(Serialize)]
-struct Etat { dock: bool, ilot: bool, barre_windows_masquee: bool, demarrage: bool, annonces: bool, version: Option<String> }
+struct Etat { dock: bool, ilot: bool, barre_windows_masquee: bool, demarrage: bool, annonces: bool, touche_windows: bool, version: Option<String> }
 #[tauri::command(async)]
-fn etat() -> Etat { let c = config::lire(); Etat { dock: c.dock, ilot: c.ilot, barre_windows_masquee: c.barre_windows_masquee, demarrage: systeme::au_demarrage(), annonces: c.annonces, version: maj::nouvelle() } }
+fn etat() -> Etat { let c = config::lire(); Etat { dock: c.dock, ilot: c.ilot, barre_windows_masquee: c.barre_windows_masquee, demarrage: systeme::au_demarrage(), annonces: c.annonces, touche_windows: c.touche_windows, version: maj::nouvelle() } }
 #[tauri::command(async)]
 fn commande(app: AppHandle, nom: String, valeur: Option<f32>) {
     match nom.as_str() {
@@ -336,6 +336,9 @@ fn commande(app: AppHandle, nom: String, valeur: Option<f32>) {
         "demarrage" => systeme::basculer_demarrage(),
         "dock" => config::modifier(|c| c.dock = !c.dock),
         "ilot" => config::modifier(|c| c.ilot = !c.ilot),
+        "touche-windows" => { config::modifier(|c| c.touche_windows = !c.touche_windows); raccourci::TOUCHE_WINDOWS.store(config::lire().touche_windows, SeqCst); }
+        // La barre de Brise finit d'abord de se fermer.
+        "menu-demarrer" => { thread::sleep(Duration::from_millis(300)); fenetres::menu_demarrer(); }
         "annonces" => config::modifier(|c| c.annonces = !c.annonces),
         "quitter" => app.exit(0),
         _ => {}
@@ -439,7 +442,10 @@ unsafe fn styler(h: HWND, traverse: bool, dessus: bool) {
 }
 
 fn creer(app: &AppHandle, nom: &str, l: f64, h: f64) -> tauri::Result<WebviewWindow> {
-    let f = WebviewWindowBuilder::new(app, nom, WebviewUrl::App(format!("{nom}.html").into()))
+    let mut f = WebviewWindowBuilder::new(app, nom, WebviewUrl::App(format!("{nom}.html").into()));
+    // Une version d'essai ne partage pas le dossier d'affichage de la vraie Brise.
+    if cfg!(debug_assertions) && std::env::var_os("BRISE_ESSAI").is_some() { f = f.data_directory(config::dossier().join("web")); }
+    let f = f
         .title("Brise").inner_size(l, h).position(-9000., -9000.)
         .transparent(true).decorations(false).shadow(false).resizable(false).maximizable(false)
         // Sans cela, Chromium cesse de dessiner quand il croit la fenêtre recouverte.
@@ -490,6 +496,8 @@ fn main() {
     journal::noter(concat!("Brise ", env!("CARGO_PKG_VERSION"), " démarre"));
     let a_jour = args.iter().any(|a| a == "--a-jour");
     tauri::Builder::default()
+        // Sinon la fenêtre de devant capte le clavier, et notre crochet n'entend plus rien tant que la barre est ouverte.
+        .device_event_filter(tauri::DeviceEventFilter::Always)
         .invoke_handler(tauri::generate_handler![barre_fermee, demander_barre, lister_apps, icone, ouvrir, chercher_fichiers, fenetre, epingles, favoris, enregistrer_epingles, zone, fond, media_action, minuteur, mesures, batterie, media_temps, copies, copie, lire_notes, ecouter, voix_absente, voix_texte, barre_curseur, demande, chercher_dans_barre, compagnon, renommer, demander_claude, chercher_version, installer_version, connecter_claude, oublier_claude, fermer_app, noter, ouvrir_notes, lire_statut, apparence, changer_apparence, cases_bureau, saisie_bureau, deplacer_icone, menu_icone, fin_ecoute, pret, ilot_priorite, humeur, sonner, etat, commande])
         .setup(move |app| {
             let a = app.handle().clone();
@@ -514,6 +522,7 @@ fn main() {
             let b = a.clone();
             // Au cas où Brise se serait arrêtée en pleine dictée.
             thread::spawn(panneau::rendre);
+            raccourci::TOUCHE_WINDOWS.store(config::lire().touche_windows, SeqCst);
             raccourci::ecouter(move |g| {
                 // Le crochet clavier doit rendre la main tout de suite.
                 let b = b.clone();

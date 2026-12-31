@@ -21,13 +21,15 @@ Il faut Windows 11, en 64 bits. Brise n'a pas été essayée sur Windows 10.
 
 | Geste | Ce qui se passe |
 |---|---|
-| **Ctrl + Maj**, puis relâcher | La barre de recherche s'ouvre : applications, fichiers, calculs, `minuteur 10`, `volume 40`… |
+| **Touche Windows**, ou **Ctrl + Maj** puis relâcher | La barre de recherche s'ouvre : applications, fichiers, calculs, `minuteur 10`, `volume 40`… |
 | **Ctrl tenu 3 secondes**, sur le bureau | Tu parles à Zéphyr : « ouvre la calculatrice », « rappelle-moi de sortir dans 10 minutes » |
 | **Ctrl tenu 3 secondes**, dans un logiciel | Il **écrit** ce que tu dis, sans obéir. Un appui bref sur Ctrl l'arrête |
 | **Clic sur les yeux de Zéphyr**, dans l'îlot | Tu lui donnes un ordre, même quand un logiciel est ouvert |
 | Souris sur **l'îlot**, en haut | Musique, processeur, copies récentes, minuteur, notes |
 | Clic sur **l'heure**, dans le dock | Wi-Fi, son, luminosité, thèmes, icônes du bureau |
 | Taper **quitter** dans la barre | Brise se ferme et Windows redevient comme avant |
+
+La touche Windows seule ouvre Brise à la place du menu Démarrer ; les raccourcis comme Windows + E ne changent pas. Pour ouvrir le menu Démarrer : **Ctrl + Échap**, ou tape `menu démarrer` dans la barre. Pour lui rendre la touche : tape `touche windows`.
 
 Brise laisse la barre des tâches de Windows en place. Pour la remplacer : clic sur l'heure, puis « Remplacer la barre Windows ».
 
@@ -68,7 +70,7 @@ Le détail, et comment signaler un problème : [SECURITY.md](SECURITY.md).
 | La barre Windows ne revient pas | Appuie sur Windows + R, colle `"%LOCALAPPDATA%\Programs\Brise\Brise.exe" --restaurer`, puis Entrée |
 | La voix ne démarre pas | Clique dans un champ de texte et fais Windows + H. Si cela ne marche pas non plus, vérifie dans Paramètres › Confidentialité et sécurité : « Voix » (reconnaissance vocale en ligne activée) et « Microphone » (accès autorisé) |
 | Zéphyr comprend de travers | La dictée suit la langue du clavier de Windows : choisis le français avec Windows + Espace |
-| Ton antivirus s'inquiète | Brise écoute les touches Ctrl et Maj pour ses gestes, ce qui peut l'alerter. Le code est ici, tu peux le lire |
+| Ton antivirus s'inquiète | Brise écoute les touches Ctrl, Maj et Windows pour ses gestes, ce qui peut l'alerter. Le code est ici, tu peux le lire |
 | Autre chose | [Décris le problème ici](https://github.com/Kevinlk02/brise/issues/new), avec le fichier `journal.txt` du dossier `%USERPROFILE%\.brise`. Il ne contient jamais tes paroles |
 
 ## Pour les curieux

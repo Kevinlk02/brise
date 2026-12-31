@@ -149,6 +149,11 @@ pub fn dictee_windows() {
     }
 }
 /// Touche Windows + une lettre.
+/// Le menu Démarrer de Windows, toujours là pour qui en a besoin.
+pub fn menu_demarrer() {
+    let t = |f| INPUT { r#type: INPUT_KEYBOARD, Anonymous: INPUT_0 { ki: KEYBDINPUT { wVk: VK_LWIN, dwFlags: f | KEYEVENTF_EXTENDEDKEY, dwExtraInfo: crate::raccourci::MOI, ..Default::default() } } };
+    unsafe { SendInput(&[t(KEYBD_EVENT_FLAGS(0)), t(KEYEVENTF_KEYUP)], size_of::<INPUT>() as i32); }
+}
 pub fn avec_windows(l: VIRTUAL_KEY) {
     let t = |k, f| INPUT { r#type: INPUT_KEYBOARD, Anonymous: INPUT_0 { ki: KEYBDINPUT { wVk: k, dwFlags: f, ..Default::default() } } };
     let (bas, haut) = (KEYBD_EVENT_FLAGS(0), KEYEVENTF_KEYUP);
