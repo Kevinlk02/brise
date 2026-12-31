@@ -1,0 +1,71 @@
+# Fiche technique
+
+| | |
+|---|---|
+| Version | 1.0.0 |
+| Système | Windows 11, 64 bits (essayée sur un PC Windows 11) |
+| Fichier | `Brise-Installation.exe`, 18 Mo, tout compris |
+| Écrit en | Rust et Tauri 2 ; l'interface est en HTML, CSS et JavaScript, sans bibliothèque |
+| Affichage | Microsoft Edge WebView2, déjà présent dans Windows 11 |
+| Droits | Ceux de l'utilisateur, jamais administrateur |
+| Internet | Seulement pour la voix (Microsoft), Claude (facultatif) et les pages web que tu ouvres |
+| Langue | Français |
+| Signature | Aucune pour l'instant, d'où l'avertissement de Windows à l'installation |
+
+## Ce que l'installation change
+
+| Où | Quoi |
+|---|---|
+| `%LOCALAPPDATA%\Programs\Brise\Brise.exe` | Le programme |
+| Menu Démarrer | Le raccourci « Brise » |
+| `HKCU\…\Uninstall\Brise` | La ligne dans Paramètres › Applications |
+| `HKCU\…\Run`, valeur `Brise` | Seulement si tu coches « Lancer Brise au démarrage ». Cela retire aussi l'attente que Windows impose aux programmes du démarrage (`Explorer\Serialize`, `StartupDelayInMSec`) |
+| `%USERPROFILE%\.brise` | `config.json` (réglages), `notes.txt`, `journal.txt` (étapes et codes d'erreur, jamais de paroles) |
+
+La désinstallation retire tout ; les réglages et les notes restent, sauf si tu coches la case. Relancer un fichier d'installation plus récent met Brise à jour.
+
+## Vérifier le fichier téléchargé
+
+L'empreinte SHA-256 est écrite dans la page de chaque version. Dans PowerShell :
+
+```powershell
+Get-FileHash .\Brise-Installation.exe
+```
+
+## La voix
+
+Par défaut (`"voix": "windows"` dans `config.json`), Brise lance la dictée de Windows (Windows + H). Elle écrit dans le logiciel, ou dans la barre ; la phrase part à Zéphyr après 1,5 s sans nouveau texte. Le petit panneau de Windows est rendu invisible pendant ce temps, puis remis (`panneau.rs`). Lancé à la main, il s'affiche normalement.
+
+Avec `"voix": "locale"`, puis Brise relancée, la reconnaissance se fait sur le PC, sans internet, avec Whisper. Il faut Python 3 installé pour l'utilisateur, `pip install faster-whisper`, et un modèle déjà téléchargé : `large-v3-turbo` avec une carte NVIDIA, sinon `medium` ou `small`.
+
+## Claude (facultatif)
+
+Taper « Connecter Claude » dans la recherche et coller sa clé API. Elle est gardée dans le Gestionnaire d'identification de Windows. L'usage est facturé sur le compte de la clé.
+
+## Compiler
+
+Il faut [Rust](https://rustup.rs) et les outils C++ de Visual Studio.
+
+```powershell
+cargo test
+cargo build --release
+```
+
+Le résultat est `target\release\brise.exe`. Renommé en `Brise-Installation.exe`, ce même fichier devient l'installateur : c'est son nom qui décide.
+
+Pour essayer une version de développement sans toucher à une Brise déjà installée, la variable `BRISE_ESSAI` désigne un dossier de réglages à part ; le verrou, le registre et la clé Claude sont alors séparés eux aussi.
+
+## Où est quoi
+
+| Fichier | Rôle |
+|---|---|
+| `src/main.rs` | Fenêtres, souris, commandes de l'interface |
+| `src/installation.rs` | Installer, mettre à jour, désinstaller |
+| `src/raccourci.rs` | Gestes du clavier |
+| `src/voix.rs`, `panneau.rs`, `oreille.py` | Voix : dictée de Windows, son panneau, Whisper |
+| `src/fenetres.rs`, `bureau.rs`, `icones.rs`, `apps.rs` | Fenêtres ouvertes, bureau, icônes, applications |
+| `src/systeme.rs`, `statut.rs`, `mesures.rs`, `media.rs` | Son, barre Windows, réseau, processeur, musique |
+| `src/copies.rs`, `fichiers.rs`, `config.rs`, `journal.rs` | Copies récentes, recherche de fichiers, réglages, journal |
+| `src/claude.rs` | Claude |
+| `ui/intentions.js` | Compréhension des phrases |
+| `ui/commun.js` | Thèmes et animations |

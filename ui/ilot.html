@@ -1,0 +1,31 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><title>Îlot Brise</title>
+<link rel="stylesheet" href="commun.css"><link rel="stylesheet" href="ilot.css">
+<div id="ilot"><div id="halo"></div>
+  <div class="vue" id="petit"><div class="tete"><i></i><i></i></div><img id="mini" alt=""><span id="info"></span><span id="barre-volume" aria-hidden="true"><i></i></span><span id="ondes" aria-hidden="true"><i></i><i></i><i></i><i></i></span></div>
+  <div class="vue" id="parole" role="status" aria-live="polite"><div class="rang"><div class="tete"><i></i><i></i></div><p id="mots"></p></div></div>
+  <div class="vue" id="ruban"><button class="tete lui" aria-label="Parler"><i></i><i></i></button><div class="t"><b id="r-heure"></b><small id="r-date"></small></div>
+    <div id="r-media"><img id="r-poc" alt=""><span id="r-titre"></span><button id="r-lecture" class="rond" aria-label="Lecture ou pause"></button></div>
+    <b id="r-temps"></b><button id="derouler" class="rond" aria-label="Dérouler le panneau" aria-expanded="false"></button></div>
+  <div class="vue" id="grand">
+    <header><button class="tete lui" aria-label="Parler"><i></i><i></i></button><div class="t"><b id="heure"></b><small id="date"></small></div>
+      <nav id="onglets" role="tablist" aria-label="Panneau"></nav>
+      <button id="replier" class="rond" aria-label="Replier le panneau"></button></header>
+    <div id="pages">
+      <section data-p="accueil" class="cartes">
+        <button class="carte" data-va="systeme"><small>Processeur</small><b class="gros" id="a-cpu">0 %</b><svg class="courbe" id="c-cpu" viewBox="0 0 100 30" preserveAspectRatio="none"><path/></svg></button>
+        <button class="carte" data-va="systeme"><small id="a-g-nom">Mémoire</small><b class="gros" id="a-g">0 %</b><svg class="courbe" id="c-g" viewBox="0 0 100 30" preserveAspectRatio="none"><path/></svg></button>
+        <button class="carte" data-va="systeme"><small>Batterie</small><b class="gros" id="a-bat">0 %</b><small class="plus" id="a-bat-plus"></small><svg class="anneau" width="48" height="48" viewBox="0 0 48 48"><circle cx="24" cy="24" r="20"/><circle id="a-bat-an" cx="24" cy="24" r="20" pathLength="1"/></svg></button>
+        <button class="carte" data-va="musique" id="carte-mus"><img id="a-poc" alt=""><b id="a-titre"></b><small id="a-art"></small></button>
+      </section>
+      <section data-p="musique"><div class="vide" id="m-vide"><b>Rien ne joue</b><small>Lance une musique ou une vidéo, elle apparaîtra ici.</small></div>
+        <div id="m-plein"><img id="pochette" alt=""><div class="t"><b id="titre"></b><small id="artiste"></small>
+          <div class="temps"><span id="m-pos"></span><div class="fil"><i id="m-fil"></i></div><span id="m-dur"></span></div>
+          <div class="touches"><button id="precedent" class="rond" aria-label="Précédent"></button><button id="lecture" class="rond" aria-label="Lecture ou pause"></button><button id="suivant" class="rond" aria-label="Suivant"></button></div></div></div></section>
+      <section data-p="systeme" class="cartes" id="jauges"></section>
+      <section data-p="copies"><div class="vide" id="k-vide"><b>Rien de copié pour l'instant</b><small>Tes dernières copies, gardées en mémoire seulement.</small></div><div id="k-liste"></div>
+        <div class="outils"><button id="k-pause"></button><button id="k-vider">Tout effacer</button></div></section>
+      <section data-p="minuteur"><div id="rt"><svg id="anneau" width="96" height="96" viewBox="0 0 38 38"><circle cx="19" cy="19" r="16"/><circle cx="19" cy="19" r="16" pathLength="1"/></svg><div class="t"><b id="reste"></b><small id="motif"></small></div><button id="plus" class="rond" aria-label="Ajouter une minute">+1</button><button id="stop" class="rond" aria-label="Arrêter le minuteur"></button></div>
+        <div id="choix-temps" class="cartes"></div></section>
+      <section data-p="notes"><div class="vide" id="n-vide"><b>Pas encore de notes</b><small>Dis « note que… » et je m'en souviens.</small></div><ul id="n-liste"></ul><div class="outils"><button id="n-ouvrir">Ouvrir le fichier</button></div></section>
+    </div></div></div>
+<script type="module" src="ilot.js"></script></html>

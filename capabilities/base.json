@@ -1,0 +1,1 @@
+{ "identifier": "base", "windows": ["barre", "dock", "ilot", "bureau"], "permissions": ["core:event:default"] }

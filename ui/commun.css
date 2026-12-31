@@ -1,0 +1,27 @@
+:root{
+  --pose:cubic-bezier(.22,.8,.2,1);
+  --texte:#16181d;--discret:#16181dad;--teinte:#f7f8fbb8;--trait:#ffffffb0;--ligne:#0000001a;
+  --survol:#00000012;--case:#ffffff70;--ombre:#0a142838;--accent:#0b6bcb;--sur:#fff;color-scheme:light;
+}
+:root[data-mode=sombre]{--texte:#f5f6f8;--discret:#f5f6f8ad;--teinte:#15171cb0;--trait:#ffffff3d;--ligne:#ffffff1a;--survol:#ffffff17;--case:#ffffff14;--ombre:#00000070;--accent:#2b7fe0;color-scheme:dark}
+:root[data-theme=minuit]{--teinte:#07080bdb;--accent:#e9ecf2;--sur:#101216}
+:root[data-theme=sahel]{--texte:#fff4e6;--discret:#fff4e6b8;--teinte:#3a1a0cc2;--trait:#ffd3a259;--accent:#e0832f;--sur:#221006}
+:root[data-theme=lagune]{--texte:#effcfa;--discret:#effcfab8;--teinte:#04302fc2;--trait:#a5fff052;--accent:#35c2a6;--sur:#03201c}
+*{box-sizing:border-box;margin:0;user-select:none;-webkit-user-drag:none}
+html,body{height:100%;overflow:hidden;background:transparent;cursor:default}
+body{font:400 14px/1.3 "Segoe UI Variable Text","Segoe UI",sans-serif;color:var(--texte);-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;padding:0}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;display:block}
+
+/* Le verre : l'image floutée, une teinte, puis un liseré qui dévie la lumière. */
+.verre{position:absolute;inset:0;border-radius:inherit;overflow:hidden;z-index:-1}
+.verre .image{position:absolute;background-size:100% 100%;filter:saturate(1.5)}
+.verre .loupe{position:absolute;inset:0;border-radius:inherit;overflow:hidden;
+  mask:linear-gradient(90deg,#000,#0004 5px,#0000 15px calc(100% - 15px),#0004 calc(100% - 5px),#000),linear-gradient(#000,#0004 5px,#0000 15px calc(100% - 15px),#0004 calc(100% - 5px),#000)}
+.verre .loupe .image{transform:scale(1.03) translateY(-8px);filter:saturate(1.5) brightness(1.15);opacity:.8}
+.verre .teinte{position:absolute;inset:0;background:var(--teinte)}
+.verre::after{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;
+  background:linear-gradient(160deg,var(--trait),transparent 38%,transparent 62%,var(--trait));
+  mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+@media (prefers-reduced-motion:reduce){*{transition-duration:.01s!important;animation:none!important}}

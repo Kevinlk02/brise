@@ -1,0 +1,42 @@
+[package]
+name = "brise"
+version = "1.0.0"
+edition = "2021"
+description = "Brise : une interface Windows légère (barre de recherche, dock, îlot)"
+
+[build-dependencies]
+tauri-build = "2"
+
+[dependencies]
+tauri = { version = "2", features = [] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+base64 = "0.22"
+anthropic = { version = "0.1", features = ["schemars"] }
+schemars = "1"
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "bmp"] }
+windows = { version = "0.61", features = [
+  "Devices_Radios", "Foundation", "Foundation_Collections", "Networking_Connectivity", "Media_Control", "Media_SpeechRecognition", "Globalization", "Storage_Streams",
+  "Win32_Foundation", "Win32_Security", "Win32_Security_Credentials", "Win32_Graphics_Dwm", "Win32_Graphics_Gdi",
+  "Win32_Media_Audio", "Win32_Media_Audio_Endpoints",
+  "Win32_Storage_Packaging_Appx", "Win32_System_Com", "Win32_System_Com_StructuredStorage",
+  "Win32_Storage_FileSystem", "Win32_System_IO", "Win32_System_DataExchange", "Win32_System_Memory", "Win32_System_SystemInformation", "Win32_System_Diagnostics_Debug", "Win32_System_LibraryLoader", "Win32_System_Ole", "Win32_System_Power",
+  "Win32_System_Registry", "Win32_System_Shutdown", "Win32_System_Threading", "Win32_System_Variant",
+  "Win32_UI_Controls", "Win32_UI_HiDpi", "Win32_UI_Shell_Common", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_Shell",
+  "Win32_UI_Shell_PropertiesSystem", "Win32_UI_WindowsAndMessaging",
+] }
+
+[features]
+default = ["tauri/custom-protocol"]
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 4
+strip = true
+panic = "unwind"
+
+# Compilation rapide pendant le développement
+[profile.dev]
+debug = 0
+incremental = true
