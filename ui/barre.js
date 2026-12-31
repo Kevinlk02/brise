@@ -138,16 +138,20 @@ function dicter() {
   if (vocal) return conclure();
   vocal = true; res = []; for (const l of lignes.values()) l.remove(); lignes.clear();
   panneau.classList.remove('vide'); cadre.style.height = 0; q.value = ''; q.placeholder = 'J\'ouvre le micro…'; q.focus();
+  dernier = null; surveiller();
   clearTimeout(silence); silence = setTimeout(conclure, 10000);
 }
+/** Dit à Brise si le champ a vraiment le curseur : sans lui, la dictée n'écrit nulle part. */
+let dernier = null;
+function surveiller() { if (!vocal) return; const oui = document.hasFocus() && document.activeElement === q; if (oui !== dernier) invoke('barre_curseur', { oui: dernier = oui }); setTimeout(surveiller, 40); }
 function conclure() { if (!vocal) return; const t = q.value.trim(); fermer(); if (t) invoke('demande', { texte: t }); }
 function fermer() {
   vocal = false; clearTimeout(silence);
   if (!ouverte) return;
   ouverte = false; tour++; panneau.classList.remove('ouvert'); invoke('humeur', { etat: 'repos' });
-  setTimeout(() => { if (!ouverte) invoke('barre_fermee'); }, 150);
+  setTimeout(() => { if (!ouverte) invoke("barre_fermee"); }, 150);
 }
-q.oninput = () => { if (modeCle) return; if (vocal) { clearTimeout(silence); silence = setTimeout(conclure, q.value.trim() ? 1500 : 10000); return; } manuel = false; invoke('humeur', { etat: q.value ? 'cherche' : 'ecoute' }); chercher(); };
+q.oninput = () => { if (modeCle) return; if (vocal) { if (q.value.trim()) invoke('voix_texte'); clearTimeout(silence); silence = setTimeout(conclure, q.value.trim() ? 1500 : 10000); return; } manuel = false; invoke('humeur', { etat: q.value ? 'cherche' : 'ecoute' }); chercher(); };
 document.onkeydown = e => {
   if (e.key === 'Escape') fermer();
   else if (vocal) { if (e.key !== 'Enter') return; conclure(); }
@@ -173,4 +177,5 @@ ecouter('ouvrir', image => {
 ecouter('fermer', fermer);
 // Première dictée sur ce PC : le panneau de Windows est visible et peut poser une question.
 ecouter('patience', () => { if (!vocal || q.value.trim()) return; q.placeholder = 'Suis le petit panneau de Windows…'; clearTimeout(silence); silence = setTimeout(conclure, 45000); });
+ecouter('curseur', () => { if (vocal) { q.blur(); q.focus(); } });
 ecouter('absente', () => { if (!vocal || q.value.trim()) return; fermer(); invoke('voix_absente'); }); ecouter('vocal', dicter); ecouter('micro-pret', () => { if (!vocal) return; q.placeholder = 'Parle, je t\'écoute…'; if (!q.value.trim()) { clearTimeout(silence); silence = setTimeout(conclure, 10000); } }); ecouter('apps', charger); charger();

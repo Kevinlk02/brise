@@ -23,7 +23,8 @@ Il faut Windows 11, en 64 bits. Brise n'a pas été essayée sur Windows 10.
 |---|---|
 | **Ctrl + Maj**, puis relâcher | La barre de recherche s'ouvre : applications, fichiers, calculs, `minuteur 10`, `volume 40`… |
 | **Ctrl tenu 3 secondes**, sur le bureau | Tu parles à Zéphyr : « ouvre la calculatrice », « rappelle-moi de sortir dans 10 minutes » |
-| **Ctrl tenu 3 secondes**, dans un logiciel | Il écrit ce que tu dis. Un appui bref sur Ctrl l'arrête |
+| **Ctrl tenu 3 secondes**, dans un logiciel | Il **écrit** ce que tu dis, sans obéir. Un appui bref sur Ctrl l'arrête |
+| **Clic sur les yeux de Zéphyr**, dans l'îlot | Tu lui donnes un ordre, même quand un logiciel est ouvert |
 | Souris sur **l'îlot**, en haut | Musique, processeur, copies récentes, minuteur, notes |
 | Clic sur **l'heure**, dans le dock | Wi-Fi, son, luminosité, thèmes, icônes du bureau |
 | Taper **quitter** dans la barre | Brise se ferme et Windows redevient comme avant |

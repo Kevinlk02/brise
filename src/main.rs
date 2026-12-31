@@ -89,9 +89,28 @@ fn ouvrir_barre(app: &AppHandle) {
     thread::spawn(|| if apps::rafraichir() { RELIRE.store(true, SeqCst); if let Some(a) = APP.get() { let _ = a.emit("apps", ()); } });
 }
 #[tauri::command]
-fn barre_fermee(app: AppHandle) { if let Some(f) = app.get_webview_window("barre") { let _ = f.hide(); } BARRE_OUVERTE.store(false, SeqCst); }
+fn barre_fermee(app: AppHandle) { CURSEUR.store(false, SeqCst); if let Some(f) = app.get_webview_window("barre") { let _ = f.hide(); } BARRE_OUVERTE.store(false, SeqCst); }
 #[tauri::command(async)]
 fn demander_barre(app: AppHandle) { basculer_barre(&app) }
+
+/// Le champ de la barre a vraiment le curseur : la page le dit, elle seule le sait.
+static CURSEUR: AtomicBool = AtomicBool::new(false);
+#[tauri::command]
+fn barre_curseur(oui: bool) { CURSEUR.store(oui, SeqCst); }
+/// Donne le curseur à la barre et attend qu'elle l'ait. Un PC lent, ou Windows qui refuse le premier plan, demande plusieurs essais.
+pub fn curseur_dans_barre(app: &AppHandle) -> bool {
+    let Some(f) = app.get_webview_window("barre") else { return false };
+    let (t, mut bon) = (std::time::Instant::now(), 0);
+    for i in 0..100 {
+        if fenetres::chez_brise() && CURSEUR.load(SeqCst) { bon += 1; if bon >= 4 { journal::noter(&format!("barre : curseur prêt en {} ms", t.elapsed().as_millis())); return true; } } else {
+            bon = 0;
+            if i % 8 == 7 { fenetres::debloquer_premier_plan(); if let Ok(h) = f.hwnd() { unsafe { let _ = SetForegroundWindow(HWND(h.0 as _)); } } let _ = f.set_focus(); let _ = app.emit_to("barre", "curseur", ()); }
+        }
+        thread::sleep(Duration::from_millis(40));
+    }
+    journal::noter(&format!("barre : pas de curseur, page {}, devant {}", CURSEUR.load(SeqCst), fenetres::devant()));
+    false
+}
 
 // ───────────── Commandes de l'interface ─────────────
 #[derive(Serialize)]
@@ -242,6 +261,8 @@ fn lire_notes() -> Vec<String> { std::fs::read_to_string(notes()).unwrap_or_defa
 /// Le compagnon : écouter, réfléchir avec Claude, retenir.
 #[tauri::command(async)]
 fn ecouter(app: AppHandle) { voix::ecouter(app, voix::Usage::Demande) }
+#[tauri::command(async)]
+fn voix_texte() { voix::texte_recu() }
 #[tauri::command]
 fn voix_absente(app: AppHandle) { voix::absente(&app) }
 #[tauri::command]
@@ -455,7 +476,7 @@ fn main() {
     if args.iter().any(|a| a == "--demarrage") { voile::lever(); }
     journal::noter(concat!("Brise ", env!("CARGO_PKG_VERSION"), " démarre"));
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![barre_fermee, demander_barre, lister_apps, icone, ouvrir, chercher_fichiers, fenetre, epingles, favoris, enregistrer_epingles, zone, fond, media_action, minuteur, mesures, batterie, media_temps, copies, copie, lire_notes, ecouter, voix_absente, demande, chercher_dans_barre, compagnon, renommer, demander_claude, connecter_claude, oublier_claude, fermer_app, noter, ouvrir_notes, lire_statut, apparence, changer_apparence, cases_bureau, saisie_bureau, deplacer_icone, menu_icone, fin_ecoute, pret, ilot_priorite, humeur, sonner, etat, commande])
+        .invoke_handler(tauri::generate_handler![barre_fermee, demander_barre, lister_apps, icone, ouvrir, chercher_fichiers, fenetre, epingles, favoris, enregistrer_epingles, zone, fond, media_action, minuteur, mesures, batterie, media_temps, copies, copie, lire_notes, ecouter, voix_absente, voix_texte, barre_curseur, demande, chercher_dans_barre, compagnon, renommer, demander_claude, connecter_claude, oublier_claude, fermer_app, noter, ouvrir_notes, lire_statut, apparence, changer_apparence, cases_bureau, saisie_bureau, deplacer_icone, menu_icone, fin_ecoute, pret, ilot_priorite, humeur, sonner, etat, commande])
         .setup(|app| {
             let a = app.handle().clone();
             let _ = APP.set(a.clone());
@@ -464,7 +485,13 @@ fn main() {
             creer(&a, "ilot", ILOT.0, ILOT.1)?;
             creer(&a, "bureau", 1200., 700.)?;
             let b = a.clone();
-            barre.on_window_event(move |e| if let WindowEvent::Focused(false) = e { let _ = b.emit_to("barre", "fermer", ()); });
+            barre.on_window_event(move |e| if let WindowEvent::Focused(false) = e {
+                // Le panneau de Windows prend parfois le curseur en s'ouvrant : la barre le reprend au lieu de se fermer.
+                if voix::demande_recente() {
+                    let b = b.clone();
+                    thread::spawn(move || { thread::sleep(Duration::from_millis(120)); journal::noter(&format!("barre : curseur perdu, devant {}", fenetres::devant())); if curseur_dans_barre(&b) { voix::relancer(&b); } });
+                } else { let _ = b.emit_to("barre", "fermer", ()); }
+            });
             if config::lire().barre_windows_masquee { systeme::barre_windows(false); }
             fichiers::rafraichir();
             let b = a.clone();
@@ -483,7 +510,7 @@ fn main() {
                     raccourci::Geste::Annule => { voix::ouvrir_micro(false); journal::noter("geste : annulé"); ECOUTE.store(false, SeqCst); let _ = b.emit_to("ilot", "dictee", "non"); }
                     raccourci::Geste::Dicte => {
                         // Sur le bureau, on parle au compagnon ; dans un logiciel, il écrit ce qu'on dit.
-                        let bureau = fenetres::sur_bureau();
+                        let bureau = fenetres::sur_bureau() || fenetres::chez_brise();
                         journal::noter(if bureau { "geste : dictée, bureau" } else { "geste : dictée, logiciel" });
                         let _ = b.emit_to("ilot", "dictee", "non");
                         voix::ecouter(b, if bureau { voix::Usage::Demande } else { voix::Usage::Dictee });

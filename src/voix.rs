@@ -109,6 +109,10 @@ impl Terrain {
 }
 /// L'accord a déjà été réclamé : au geste suivant, on laisse Windows essayer et poser sa question lui-même.
 static RECLAME: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+/// L'heure de la dernière dictée lancée dans la barre.
+static LANCEE: Mutex<Option<std::time::Instant>> = Mutex::new(None);
+/// La dictée vient de démarrer dans la barre et rien n'est encore arrivé.
+pub fn demande_recente() -> bool { !panneau::TEXTE.load(SeqCst) && LANCEE.lock().unwrap().is_some_and(|t| t.elapsed().as_millis() < 2500) }
 /// Vrai si la dictée de Windows écrit dans un logiciel, faux si elle écrit dans la barre.
 static ECRIT: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 /// La dictée de Windows écrit elle-même : dans le logiciel, ou dans la barre, qui transmet la phrase au compagnon.
@@ -136,10 +140,23 @@ fn dicter_par_windows(a: &AppHandle, usage: Usage) {
         ECOUTE.store(false, SeqCst);
         crate::ouvrir_barre(a);
         let _ = a.emit_to("barre", "vocal", ());
-        // Le champ doit avoir le curseur avant que la dictée ne démarre.
-        std::thread::sleep(std::time::Duration::from_millis(350));
+        // Le champ doit avoir le curseur avant que la dictée ne démarre, sinon elle n'écrit nulle part.
+        if !crate::curseur_dans_barre(a) { let _ = a.emit_to("barre", "absente", ()); return; }
+        *LANCEE.lock().unwrap() = Some(std::time::Instant::now());
         if !cacher { let _ = a.emit_to("barre", "patience", ()); }
     } else { ECOUTE.store(true, SeqCst); dire(a, usage, if cacher { "debut" } else { "windows-debut" }, ""); }
+    RELANCEE.store(false, SeqCst);
+    lancer_windows(a, cacher);
+}
+static RELANCEE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+/// Le curseur a été volé puis repris : Windows a coupé la dictée, on la relance, une seule fois.
+pub fn relancer(a: &AppHandle) {
+    std::thread::sleep(std::time::Duration::from_millis(700));
+    if panneau::ECOUTE.load(SeqCst) || panneau::TEXTE.load(SeqCst) || RELANCEE.swap(true, SeqCst) { return; }
+    journal::noter("voix : dictée relancée");
+    lancer_windows(a, crate::config::lire().dictee_vue);
+}
+fn lancer_windows(a: &AppHandle, cacher: bool) {
     let a = a.clone();
     panneau::dicter(cacher, move |m| {
         journal::noter(&format!("voix : Windows, {m:?}"));
@@ -157,6 +174,12 @@ fn dicter_par_windows(a: &AppHandle, usage: Usage) {
             (panneau::Moment::Absente, _) => { let _ = a.emit_to("barre", "absente", ()); }
         }
     });
+}
+/// La barre a reçu du texte pendant une dictée : c'est la meilleure preuve qu'elle marche.
+pub fn texte_recu() {
+    if panneau::TEXTE.swap(true, SeqCst) { return; }
+    if !panneau::ECOUTE.load(SeqCst) { journal::noter("voix : texte reçu, micro non repéré"); }
+    if !crate::config::lire().dictee_vue { crate::config::modifier(|c| c.dictee_vue = true); }
 }
 pub fn absente(a: &AppHandle) { ECOUTE.store(true, SeqCst); dire(a, Usage::Demande, "erreur", "dictee"); }
 /// Commence à écouter. Appelée pendant une écoute, elle la termine avec ce qui a été dit.

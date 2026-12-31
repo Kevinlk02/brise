@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Version | 1.0.1 |
+| Version | 1.0.2 |
 | Système | Windows 11, 64 bits (essayée sur un PC Windows 11) |
 | Fichier | `Brise-Installation.exe`, 18 Mo, tout compris |
 | Écrit en | Rust et Tauri 2 ; l'interface est en HTML, CSS et JavaScript, sans bibliothèque |

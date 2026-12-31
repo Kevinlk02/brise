@@ -116,9 +116,13 @@ pub fn sur_bureau() -> bool {
         if h.is_invalid() { return true; }
         let mut b = [0u16; 64];
         let n = GetClassNameW(h, &mut b) as usize;
-        matches!(String::from_utf16_lossy(&b[..n]).as_str(), "Progman" | "WorkerW" | "Shell_TrayWnd")
+        matches!(String::from_utf16_lossy(&b[..n]).as_str(), "Progman" | "WorkerW" | "Shell_TrayWnd" | "Shell_SecondaryTrayWnd")
     }
 }
+/// Une fenêtre de Brise est devant : la barre ouverte, le dock…
+pub fn chez_brise() -> bool { unsafe { let mut p = 0; GetWindowThreadProcessId(GetForegroundWindow(), Some(&mut p)); p == std::process::id() } }
+/// La classe de la fenêtre de devant, pour le journal (jamais son titre).
+pub fn devant() -> String { unsafe { let mut b = [0u16; 64]; let n = GetClassNameW(GetForegroundWindow(), &mut b) as usize; String::from_utf16_lossy(&b[..n]) } }
 /// Attend que Ctrl et Maj soient relâchées : tenues, elles changeraient le sens des frappes.
 pub fn attendre_relachement() -> bool {
     for _ in 0..400 {

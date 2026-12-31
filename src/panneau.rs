@@ -10,6 +10,8 @@ pub enum Moment { Ecoute, Fin, Absente }
 pub static ECOUTE: AtomicBool = AtomicBool::new(false);
 static SUIVI: AtomicBool = AtomicBool::new(false);
 static DEMANDE: AtomicBool = AtomicBool::new(false);
+/// Du texte est arrivé dans la barre : la dictée marche, même si son micro reste invisible.
+pub static TEXTE: AtomicBool = AtomicBool::new(false);
 /// Le panneau peut être caché : la dictée a déjà marché sur ce PC.
 static CACHER: AtomicBool = AtomicBool::new(false);
 static DEPUIS: Mutex<Option<Instant>> = Mutex::new(None);
@@ -58,14 +60,23 @@ unsafe fn devoiler(h: HWND) {
 /// Rend à Windows toutes ses fenêtres. Sans effet si rien n'est caché.
 pub fn rendre() { unsafe { for (h, _) in fenetres_de_windows() { devoiler(h); } } }
 
-/// La dictée de Windows tient-elle le micro ?
-unsafe fn micro_pris(m: &IAudioSessionManager2) -> Result<bool> {
+/// Les programmes qui tiennent le micro en ce moment.
+unsafe fn preneurs(m: &IAudioSessionManager2) -> Result<Vec<u32>> {
+    let mut v = vec![];
     let s = m.GetSessionEnumerator()?;
     for i in 0..s.GetCount()? {
         let c = s.GetSession(i)?;
-        if c.GetState()? == AudioSessionStateActive && processus(c.cast::<IAudioSessionControl2>()?.GetProcessId()?) == "textinputhost.exe" { return Ok(true); }
+        if c.GetState()? == AudioSessionStateActive { v.push(c.cast::<IAudioSessionControl2>()?.GetProcessId().unwrap_or(0)); }
     }
-    Ok(false)
+    Ok(v)
+}
+unsafe fn tous(m: &[IAudioSessionManager2]) -> Vec<u32> { m.iter().flat_map(|m| preneurs(m).unwrap_or_default()).collect() }
+/// La dictée tient-elle le micro ? Selon la version de Windows, ce n'est pas toujours le même programme :
+/// celui qui l'a pris juste après notre demande compte aussi.
+unsafe fn dictee_ecoute(m: &[IAudioSessionManager2], avant: &[u32]) -> Option<String> {
+    // Pour les essais : un PC où l'écoute reste invisible.
+    if cfg!(debug_assertions) && std::env::var_os("BRISE_SOURDE").is_some() { return None; }
+    tous(m).into_iter().find_map(|p| { let n = processus(p); (n == "textinputhost.exe" || !avant.contains(&p)).then_some(n) })
 }
 /// Tous les micros branchés : Windows n'écoute pas forcément celui par défaut.
 unsafe fn sessions() -> Result<Vec<IAudioSessionManager2>> {
@@ -81,9 +92,11 @@ pub fn dicter(cacher: bool, dire: impl Fn(Moment) + Send + 'static) {
     *DEPUIS.lock().unwrap() = Some(Instant::now());
     DEMANDE.store(true, SeqCst);
     let deja = SUIVI.swap(true, SeqCst);
-    if !deja { CACHER.store(cacher, SeqCst); }
+    if !deja { CACHER.store(cacher, SeqCst); TEXTE.store(false, SeqCst); }
     // Caché d'avance, le panneau n'a pas le temps de clignoter.
     if !deja && cacher { unsafe { for (h, _) in fenetres_de_windows() { voiler(h); } } }
+    // Qui tenait déjà le micro (un appel, un enregistrement…) n'est pas la dictée.
+    let avant = if deja { vec![] } else { unsafe { tous(&sessions().unwrap_or_default()) } };
     fenetres::dictee_windows();
     if deja { return; }
     thread::spawn(move || unsafe {
@@ -101,17 +114,19 @@ pub fn dicter(cacher: bool, dire: impl Fn(Moment) + Send + 'static) {
             if la { vu = true; absent = None; } else if vu && absent.get_or_insert_with(Instant::now).elapsed() > Duration::from_millis(if cacher || entendu { 400 } else { 2500 }) { if !entendu { dire(Moment::Absente); } break; }
             if dernier.is_none_or(|d| d.elapsed() > Duration::from_millis(100)) {
                 dernier = Some(Instant::now());
-                if micros.iter().any(|m| micro_pris(m).unwrap_or(false)) {
+                if let Some(qui) = dictee_ecoute(&micros, &avant) {
                     muet = None;
                     if !ecoute {
                         // Relancée sans Brise (Windows + H à la main) : le panneau redevient visible.
                         if !DEMANDE.swap(false, SeqCst) { break; }
+                        if !entendu { crate::journal::noter(&format!("voix : micro tenu par {qui}")); }
                         ecoute = true; entendu = true; ECOUTE.store(true, SeqCst); dire(Moment::Ecoute);
                     }
                 } else if ecoute && muet.get_or_insert_with(Instant::now).elapsed() > Duration::from_millis(500) { ecoute = false; ECOUTE.store(false, SeqCst); dire(Moment::Fin); }
             }
             // Pas de champ de texte, pas d'internet… : Windows l'explique dans son panneau, il faut le laisser voir.
-            if !ecoute && DEPUIS.lock().unwrap().is_some_and(|d| d.elapsed() > if vu { patience } else { patience.min(Duration::from_secs(12)) }) && DEMANDE.swap(false, SeqCst) { dire(Moment::Absente); break; }
+            if TEXTE.load(SeqCst) { entendu = true; }
+            if !ecoute && DEPUIS.lock().unwrap().is_some_and(|d| d.elapsed() > if vu { patience } else { patience.min(Duration::from_secs(12)) }) && DEMANDE.swap(false, SeqCst) { if !entendu { dire(Moment::Absente); } break; }
         }
         rendre();
         ECOUTE.store(false, SeqCst);
