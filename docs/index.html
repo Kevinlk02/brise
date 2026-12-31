@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Brise, une autre façon d'utiliser Windows</title>
+<meta name="description" content="Une barre de recherche, un dock, un îlot, et Zéphyr, un compagnon à qui tu parles. Gratuit, pour Windows 11.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; media-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#1f4f86">
+<link rel="canonical" href="https://kevinlk02.github.io/brise/">
+<link rel="icon" href="logo.png">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:url" content="https://kevinlk02.github.io/brise/">
+<meta property="og:title" content="Brise, une autre façon d'utiliser Windows">
+<meta property="og:description" content="Parle à ton ordinateur, il s'en occupe. Gratuit, pour Windows 11.">
+<meta property="og:image" content="https://kevinlk02.github.io/brise/affiche.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+:root{--encre:#2b1710;--doux:#6d5248;--sable:#fbf5ee;--trait:#ead9c9;--bleu:#0b5cc4;color-scheme:light}
+*{box-sizing:border-box;margin:0}
+html{scroll-behavior:smooth}
+body{font-family:"Segoe UI Variable Display","Segoe UI",system-ui,-apple-system,Roboto,sans-serif;color:var(--encre);background:var(--sable);line-height:1.5;-webkit-font-smoothing:antialiased}
+.large{width:min(1120px,100% - 40px);margin-inline:auto}
+h1,h2{letter-spacing:-.03em;line-height:1.06;text-wrap:balance}
+a{color:var(--bleu)}
+:focus-visible{outline:3px solid #ffb454;outline-offset:3px;border-radius:8px}
+
+header{background:#1f4f86 url(fond.svg) center bottom/cover no-repeat;color:#fff;overflow:hidden;padding:26px 0 clamp(48px,8vw,96px)}
+.marque{display:flex;align-items:center;gap:12px;font-weight:700;font-size:22px;letter-spacing:-.02em}
+.marque img{width:40px;height:40px}
+.accroche{text-align:center;padding:clamp(34px,6vw,64px) 0 clamp(28px,4vw,44px)}
+.yeux{display:inline-flex;gap:14px;background:#07090d;border-radius:99px;padding:15px 26px;margin-bottom:26px}
+.yeux i{width:15px;height:15px;border-radius:50%;background:#fff;box-shadow:0 0 14px #7cc0ff;animation:cligne 5s infinite}
+@keyframes cligne{0%,94%,100%{transform:none}97%{transform:scaleY(.1)}}
+h1{font-size:clamp(40px,7.4vw,84px);font-weight:700;text-shadow:0 2px 24px #0b254a88}
+.accroche p{font-size:clamp(18px,2.2vw,23px);max-width:34em;margin:18px auto 0;text-shadow:0 1px 12px #0b254acc}
+.actions{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;align-items:center}
+.bouton{display:inline-block;font:inherit;font-weight:650;font-size:18px;background:#fff;color:#123a6b;text-decoration:none;border:0;border-radius:99px;padding:15px 28px;cursor:pointer;box-shadow:0 10px 30px #0b254a55;transition:transform .2s}
+.bouton:hover{transform:translateY(-2px)}
+.accroche .actions{margin-top:28px}
+.sous{display:block;font-size:15px;margin-top:14px;text-shadow:0 1px 10px #0b254acc}
+video{display:block;width:100%;aspect-ratio:16/9;border-radius:clamp(12px,2vw,24px);background:#0b254a;box-shadow:0 34px 80px -18px #2b0f08cc}
+#envoyer{display:none}
+
+main section{padding:clamp(56px,8vw,104px) 0}
+.point{display:grid;grid-template-columns:5fr 7fr;gap:clamp(24px,5vw,72px);align-items:center}
+.point+.point{margin-top:clamp(56px,8vw,112px)}
+.point:nth-child(even){grid-template-columns:7fr 5fr}
+.point:nth-child(even) .texte{order:2}
+.point img{display:block;width:100%;height:auto;border-radius:20px}
+h2{font-size:clamp(30px,4.2vw,48px);font-weight:700}
+.point p{font-size:19px;color:var(--doux);margin-top:14px;max-width:32em}
+kbd{font:inherit;font-weight:650;font-size:.9em;color:var(--encre);background:#fff;border:1px solid var(--trait);border-bottom-width:3px;border-radius:8px;padding:1px 9px;white-space:nowrap}
+
+.clair{background:#fff;border-block:1px solid var(--trait)}
+.clair h2{max-width:16em}
+dl{display:grid;grid-template-columns:repeat(2,1fr);gap:32px clamp(24px,5vw,72px);margin-top:40px}
+dt{font-weight:700;font-size:20px}
+dd{margin:6px 0 0;color:var(--doux);font-size:17px}
+
+.fin{text-align:center}
+.fin ol{text-align:left;display:inline-block;margin:28px auto 34px;padding-left:1.4em;font-size:19px;max-width:34em}
+.fin li+li{margin-top:12px}
+.fin .bouton{background:var(--bleu);color:#fff}
+.fin .sous{color:var(--doux);text-shadow:none}
+footer{border-top:1px solid var(--trait);padding:26px 0 40px;font-size:15px;color:var(--doux)}
+footer .large{display:flex;flex-wrap:wrap;gap:8px 24px}
+footer span{margin-right:auto}
+
+@media (max-width:760px){
+  .point,.point:nth-child(even){grid-template-columns:1fr}
+  .point:nth-child(even) .texte{order:0}
+  dl{grid-template-columns:1fr;gap:24px}
+  header{background-size:auto 100%;background-position:18% bottom}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<header>
+  <div class="large">
+    <div class="marque"><img src="logo.png" alt="" width="40" height="40">Brise</div>
+    <div class="accroche">
+      <div class="yeux" aria-hidden="true"><i></i><i></i></div>
+      <h1>Parle à ton ordinateur, il&nbsp;s'en&nbsp;occupe</h1>
+      <p>Brise ajoute à Windows une barre de recherche, un dock, un îlot, et Zéphyr, un compagnon qui t'écoute.</p>
+      <div class="actions">
+        <a class="bouton" href="https://github.com/Kevinlk02/brise/releases/latest/download/Brise-Installation.exe">Télécharger pour Windows</a>
+        <button class="bouton" id="envoyer" type="button">Envoyer le lien à mon PC</button>
+      </div>
+      <span class="sous">Gratuit. Windows 11, 64 bits, 18 Mo.</span>
+    </div>
+    <video controls playsinline preload="metadata" poster="affiche.jpg" src="presentation-brise.mp4" aria-label="Présentation de Brise, une minute"></video>
+  </div>
+</header>
+<main>
+  <section class="large">
+    <div class="point"><div class="texte"><h2>Dis-le, c'est fait</h2><p>Sur le bureau, garde <kbd>Ctrl</kbd> trois secondes et demande : « ouvre la calculatrice », « rappelle-moi de sortir dans dix minutes ». Zéphyr agit et te répond.</p></div><img src="parler.webp" width="1200" height="675" loading="lazy" alt="Zéphyr répond « J'ouvre Calculatrice » et la calculatrice s'ouvre"></div>
+    <div class="point"><div class="texte"><h2>Il écrit pour toi</h2><p>Dans un logiciel, le même geste lance la dictée : un message, un devoir, une note. Tu parles, le texte apparaît.</p></div><img src="ecrire.webp" width="1200" height="675" loading="lazy" alt="Une phrase dictée s'écrit dans le Bloc-notes"></div>
+    <div class="point"><div class="texte"><h2>Tout trouver au clavier</h2><p><kbd>Ctrl</kbd> et <kbd>Maj</kbd>, puis relâche. Tape une application, un fichier, un calcul ou « minuteur 10 ».</p></div><img src="chercher.webp" width="1200" height="675" loading="lazy" alt="La barre de recherche calcule 125 fois 8"></div>
+    <div class="point"><div class="texte"><h2>L'îlot garde l'essentiel</h2><p>Passe la souris en haut de l'écran : ta musique, l'état du PC, tes copies récentes, un minuteur, tes notes.</p></div><img src="ilot.webp" width="1200" height="675" loading="lazy" alt="L'îlot déroulé montre la musique en cours"></div>
+    <div class="point"><div class="texte"><h2>Cinq thèmes</h2><p>Brise, Clair, Minuit, Sahel et Lagune. Un clic change les couleurs du dock, de la barre et des icônes.</p></div><img src="themes.webp" width="1200" height="675" loading="lazy" alt="Le centre de contrôle et le dock en thème Sahel"></div>
+  </section>
+  <section class="clair"><div class="large">
+    <h2>Ce que Brise fait, et ne fait pas, avec tes données</h2>
+    <dl>
+      <div><dt>Ni compte, ni publicité</dt><dd>Brise n'envoie rien à son auteur, pas même des statistiques.</dd></div>
+      <div><dt>La voix passe par Microsoft</dt><dd>C'est la dictée de Windows. Quand tu parles, le son est traité en ligne : il faut internet.</dd></div>
+      <div><dt>Mises à jour signées</dt><dd>Une fois par jour, Brise regarde sur GitHub s'il y a une nouvelle version. Elle te prévient, tu décides, et un fichier modifié est refusé.</dd></div>
+      <div><dt>Tu peux tout annuler</dt><dd>Tape « quitter » et Windows redevient comme avant. Brise se retire depuis les Paramètres.</dd></div>
+    </dl>
+  </div></section>
+  <section class="large fin">
+    <h2>À toi d'essayer</h2>
+    <ol>
+      <li>Télécharge le fichier sur ton PC et ouvre-le.</li>
+      <li>Si Windows affiche un écran bleu, clique sur <b>Informations complémentaires</b>, puis <b>Exécuter quand même</b>. Il apparaît parce que Brise n'a pas de signature payante.</li>
+      <li>Clique sur <b>Installer</b>, puis <b>Lancer Brise</b>.</li>
+    </ol>
+    <div><a class="bouton" href="https://github.com/Kevinlk02/brise/releases/latest/download/Brise-Installation.exe">Télécharger pour Windows</a><span class="sous">Sans mot de passe administrateur.</span></div>
+  </section>
+</main>
+<footer><div class="large"><span>© 2026 Kevinlk02</span><a href="https://github.com/Kevinlk02/brise#readme">Guide</a><a href="https://github.com/Kevinlk02/brise/blob/main/SECURITY.md">Sécurité</a><a href="https://github.com/Kevinlk02/brise/issues/new">Un souci ?</a></div></footer>
+<script>
+// Sur un téléphone, le fichier ne sert à rien : on propose d'envoyer le lien.
+if (!/Windows/.test(navigator.userAgent) && navigator.share) {
+  const b = document.getElementById('envoyer');
+  b.style.display = 'inline-block';
+  b.onclick = () => navigator.share({ title: 'Brise', text: 'Brise, pour Windows 11', url: 'https://kevinlk02.github.io/brise/' }).catch(() => {});
+}
+</script>
+</body>
+</html>

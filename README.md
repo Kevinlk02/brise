@@ -7,7 +7,7 @@
 
 ## Voir Brise en une minute
 
-<a href="docs/presentation-brise.mp4"><img src="docs/video.jpg" width="560" alt="Regarder la présentation de Brise"></a>
+<a href="https://kevinlk02.github.io/brise/"><img src="docs/video.jpg" width="560" alt="Regarder la présentation de Brise"></a>
 
 ## Installer
 
