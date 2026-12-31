@@ -26,6 +26,12 @@ pub struct Config {
     pub icones: String,
     /// Bureau : « verre » (cadre), « tuiles », « windows » ou « masque ».
     pub bureau: String,
+    /// Fond animé : un nom de paysage, ou vide pour garder l'image de Windows.
+    pub fond: String,
+    /// Celui de la nuit, de 19 h à 7 h ; vide : le même que le jour.
+    pub fond_nuit: String,
+    /// Zéphyr a déjà proposé les fonds animés.
+    pub fonds_vus: bool,
     /// La barre Windows se masquait-elle déjà seule avant Brise ?
     pub barre_windows_auto: bool,
     /// Vrai si Brise a masqué la barre des tâches Windows.
@@ -39,7 +45,7 @@ pub struct Config {
 }
 impl Default for Config {
     fn default() -> Self {
-        Self { epingles: None, usages: HashMap::new(), dossiers: vec![], dock: true, ilot: true, theme: "brise".into(), nom: "Zéphyr".into(), voix: "windows".into(), dictee_vue: false, navigateur: String::new(), icones: "tuiles".into(), bureau: "verre".into(), barre_windows_auto: false, barre_windows_masquee: false, annonces: true, touche_windows: true, copies_pause: false }
+        Self { epingles: None, usages: HashMap::new(), dossiers: vec![], dock: true, ilot: true, theme: "brise".into(), nom: "Zéphyr".into(), voix: "windows".into(), dictee_vue: false, navigateur: String::new(), icones: "tuiles".into(), bureau: "verre".into(), fond: String::new(), fond_nuit: String::new(), fonds_vus: false, barre_windows_auto: false, barre_windows_masquee: false, annonces: true, touche_windows: true, copies_pause: false }
     }
 }
 

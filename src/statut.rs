@@ -56,6 +56,12 @@ pub fn regler_luminosite(v: u8) {
 }
 /// (niveau, sur secteur)
 pub fn batterie() -> Option<(u8, bool)> { let a = alimentation(); (a.BatteryFlag & 128 == 0 && a.BatteryLifePercent <= 100).then_some((a.BatteryLifePercent, a.ACLineStatus == 1)) }
+/// Branché. Un PC fixe, sans batterie, l'est toujours.
+pub fn secteur() -> bool {
+    // Essais : un fichier « pile » remplace le débranchement.
+    if cfg!(debug_assertions) && crate::config::dossier().join("pile").exists() { return false; }
+    let a = alimentation(); a.ACLineStatus == 1 || a.BatteryFlag == 128 || (a.ACLineStatus == 255 && a.BatteryFlag == 255)
+}
 pub fn lire() -> Statut {
     let a = alimentation();
     let (reseau, cable, barres) = reseau().unwrap_or_default();

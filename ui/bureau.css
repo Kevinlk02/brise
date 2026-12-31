@@ -1,3 +1,4 @@
+#fond,.voile{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}#fond{opacity:0;transition:opacity .9s ease-in-out}#fond.la{opacity:1}.voile{opacity:0}#bureau{position:relative}
 .el{position:absolute;left:0;top:0;display:grid;justify-items:center;align-content:start;color:#fff;transition:transform .42s var(--pose),opacity .2s}
 .el img{display:block;transition:scale .34s var(--pose),filter .2s}
 .el span{margin-top:5px;padding:1px 6px;max-width:100%;border-radius:7px;font-size:12.500px;line-height:1.25;text-align:center;overflow:hidden;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;text-shadow:0 1px 2px #000c,0 0 5px #0009;transition:background .16s}

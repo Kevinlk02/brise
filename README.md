@@ -27,6 +27,7 @@ Il faut Windows 11, en 64 bits. Brise n'a pas été essayée sur Windows 10.
 | **Clic sur les yeux de Zéphyr**, dans l'îlot | Tu lui donnes un ordre, même quand un logiciel est ouvert |
 | Souris sur **l'îlot**, en haut | Musique, processeur, copies récentes, minuteur, notes |
 | Clic sur **l'heure**, dans le dock | Wi-Fi, son, luminosité, thèmes, icônes du bureau |
+| Clic sur l'heure, puis **Fond d'écran : Animé** | Un paysage qui bouge, un pour le jour et un pour la nuit |
 | Taper **quitter** dans la barre | Brise se ferme et Windows redevient comme avant |
 
 La touche Windows seule ouvre Brise à la place du menu Démarrer ; les raccourcis comme Windows + E ne changent pas. Pour ouvrir le menu Démarrer : **Ctrl + Échap**, ou tape `menu démarrer` dans la barre. Pour lui rendre la touche : tape `touche windows`.
@@ -34,6 +35,14 @@ La touche Windows seule ouvre Brise à la place du menu Démarrer ; les raccourc
 Brise laisse la barre des tâches de Windows en place. Pour la remplacer : clic sur l'heure, puis « Remplacer la barre Windows ».
 
 **La toute première fois que tu parles à Zéphyr**, le petit panneau de dictée de Windows s'affiche : s'il pose une question, réponds-lui. Dès que la dictée a marché une fois, il disparaît.
+
+## Les fonds animés
+
+Cinq paysages : **Sahel**, **Minuit**, **Lagune**, **Brise** et **Clair**. Choisis-les en cliquant sur l'heure, ou dis « mets le fond Sahel », « fond Minuit la nuit », « enlève le fond animé ». Le fond de nuit s'affiche de 19 h à 7 h.
+
+- **Branché**, le paysage bouge. **Sur batterie**, il s'arrête en douceur et ne consomme plus rien. Il s'arrête aussi quand une fenêtre couvre tout l'écran.
+- Ton image de fond de Windows n'est pas modifiée : « Mon image » la fait revenir.
+- Le paysage remplace les icônes de bureau de Windows par celles de Brise. Il s'affiche sur l'écran principal.
 
 ## Mettre à jour
 

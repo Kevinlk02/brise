@@ -1,4 +1,5 @@
-import { invoke, ecouter, $, el, poserIcone, animer } from './commun.js';
+import { invoke, ecouter, $, el, poserIcone, animer, surApparence, apparence, fondDe, calme } from './commun.js';
+import { creerFond } from './fonds.js';
 const zone = $('#bureau'), cases = new Map(); let taille = 48, windows = 48, pas = 90, prise = null, premier = true;
 
 /** La position de Windows est celle de son icône, plus grande que notre cadre : on garde le même centre. */
@@ -43,6 +44,13 @@ ecouter('elements', b => {
   premier = false;
   invoke('cases_bureau', { cases: [...cases.values()].map(c => ({ x: gauche(c) + 3, y: haut(c), l: pas - 6, h: Math.max(taille, c.e.offsetHeight) })) });
 });
+// Le fond animé, sous les icônes. Brise dit quand il peut bouger : sur secteur, bureau visible, session ouverte.
+let fond = null, peut = false;
+const suivre = a => { const id = fondDe(a), neuf = !fond; if (id) fond ??= window.__fond = creerFond($('#fond'), { photo: image => invoke('fond_anime', { image }) }); if (!(fond?.choisir(id) ?? !id) || !id) invoke('fond_anime', { image: null }); if (neuf) fond?.animer(peut); };
+surApparence(suivre);
+// Le passage du jour à la nuit se fait tout seul, en fondu.
+setInterval(() => { if (apparence.fond_nuit) suivre(apparence); }, 60000);
+ecouter('anime', x => { peut = x && !calme; fond?.animer(peut); });
 document.oncontextmenu = e => e.preventDefault();
 ecouter('survol', x => { if (!x && !prise) choisir(null); });
 invoke('pret');

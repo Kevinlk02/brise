@@ -35,9 +35,14 @@ const styles = el('div', 'choix'), S = { tuiles: 'Tuiles', verre: 'Cadre', mono:
 for (const [id, n] of Object.entries(S)) { const b = el('button', '', n); b.dataset.id = id; b.onclick = () => invoke('changer_apparence', { icones: id }); styles.append(b); }
 const bureau = el('div', 'choix'), B = { verre: 'Cadre', tuiles: 'Tuiles', windows: 'Windows', masque: 'Masqué' };
 for (const [id, n] of Object.entries(B)) { const b = el('button', '', n); b.dataset.id = id; b.onclick = () => invoke('changer_apparence', { bureau: id }); bureau.append(b); }
+/** Mon image, ou un paysage qui s'anime quand le PC est branché : un pour le jour, un pour la nuit. */
+const fonds = el('div', 'choix deux');
+for (const [n, faire] of [['Mon image', { fond: '' }], ['Animé', { fond: 'sahel', fondNuit: 'minuit' }]]) { const b = el('button', '', n); b.onclick = () => { if (b.getAttribute('aria-pressed') !== 'true') invoke('changer_apparence', faire); }; fonds.append(b); }
+const paysages = (titre, cle) => { const l = el('div', 'paysages'); l.append(el('span', '', titre)); for (const [id, t] of Object.entries(THEMES)) { const b = el('button'), i = el('i', 'p-' + id); b.title = t.nom; b.setAttribute('aria-label', `${titre} : ${t.nom}`); b.dataset.id = id; b.append(i); b.onclick = () => invoke('changer_apparence', { [cle]: id }); l.append(b); } return l; };
+const jour = paysages('Jour', 'fond'), nuit = paysages('Nuit', 'fondNuit');
 const regle = (cle, titre, nom) => { const b = el('button', 'regle', titre); b.setAttribute('role', 'switch'); b.append(el('i')); b.onclick = async () => { regles[cle] = !regles[cle]; rendre(); await invoke('commande', { nom }); setTimeout(lire, 500); }; return { b, cle }; };
 const R = [regle('barre_windows_masquee', 'Remplacer la barre Windows', 'barre-windows'), regle('demarrage', 'Lancer au démarrage', 'demarrage')];
-centre.append(grille, lum.g, vol.g, el('h2', '', 'Thème'), themes, el('h2', '', 'Icônes de la barre'), styles, el('h2', '', 'Icônes du bureau'), bureau, ...R.map(r => r.b));
+centre.append(grille, lum.g, vol.g, el('h2', '', 'Thème'), themes, el('h2', '', 'Fond d\'écran'), fonds, jour, nuit, el('h2', '', 'Icônes de la barre'), styles, el('h2', '', 'Icônes du bureau'), bureau, ...R.map(r => r.b));
 
 const temps = m => m >= 60 ? `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}` : `${m} min`;
 function rendre() {
@@ -53,7 +58,10 @@ function rendre() {
   vol.mettre(s.muet ? 0 : s.volume ?? 0);
   for (const { b, cle } of R) b.setAttribute('aria-checked', !!regles[cle]);
 }
-surApparence(a => { for (const g of [themes, styles]) for (const b of g.children) b.setAttribute('aria-pressed', b.dataset.id === a.theme || b.dataset.id === a.icones); styles.style.setProperty('--n', Object.keys(S).indexOf(a.icones)); for (const b of bureau.children) b.setAttribute('aria-pressed', b.dataset.id === a.bureau); bureau.style.setProperty('--n', Object.keys(B).indexOf(a.bureau)); });
+surApparence(a => { for (const g of [themes, styles]) for (const b of g.children) b.setAttribute('aria-pressed', b.dataset.id === a.theme || b.dataset.id === a.icones); styles.style.setProperty('--n', Object.keys(S).indexOf(a.icones)); for (const b of bureau.children) b.setAttribute('aria-pressed', b.dataset.id === a.bureau); bureau.style.setProperty('--n', Object.keys(B).indexOf(a.bureau));
+  const n = a.fond ? 1 : 0; [...fonds.children].forEach((b, i) => b.setAttribute('aria-pressed', i === n)); fonds.style.setProperty('--n', n);
+  for (const [l, id] of [[jour, a.fond], [nuit, a.fond_nuit || a.fond]]) { l.style.display = n ? '' : 'none'; for (const b of l.querySelectorAll('button')) b.setAttribute('aria-pressed', b.dataset.id === id); }
+  centre.dispatchEvent(new Event('taille')); });
 const lire = async () => { regles = await invoke('etat'); rendre(); };
 export function statut(n) { for (const o of occupe) n = { ...n, [o]: s[o] }; s = n; rendre(); }
 export function ouvrir(x) { centre.classList.toggle('ouvert', x); centre.inert = !x; etat.setAttribute('aria-expanded', x); if (x) lire(); }

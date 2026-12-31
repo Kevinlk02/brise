@@ -1,5 +1,5 @@
 /** Le compagnon : il écoute, comprend, agit et répond dans l'îlot. */
-import { invoke, ecouter, $, animer, simplifier } from './commun.js';
+import { invoke, ecouter, $, animer, simplifier, apparence } from './commun.js';
 import { comprendre, recherche, appCitee } from './intentions.js';
 export const parole = { humeur: '' };
 export const compagnon = { nom: 'Zéphyr', claude: false };
@@ -42,6 +42,7 @@ async function agir(a) {
     case 'commande': await invoke('commande', { nom: a.nom, valeur: a.valeur ?? null }); return a.dit;
     case 'media': await invoke('media_action', { action: a.action }); return a.dit;
     case 'minuteur': ilot.minuteur(a.s, a.nom); return a.dit;
+    case 'fond': await invoke('changer_apparence', { fond: a.fond ?? (apparence.fond || (a.nuit ? 'sahel' : null)), fondNuit: a.nuit ?? null }); return a.dit;
     case 'theme': await invoke('changer_apparence', { theme: a.theme }); return a.dit;
     case 'note': return await invoke('noter', { texte: a.texte }) ? a.dit : 'Je n\'ai pas pu noter';
     case 'notes': return await invoke('ouvrir_notes') ? a.dit : 'Tu n\'as pas encore de notes';
@@ -64,6 +65,8 @@ const VERSION = { reseau: 'Je n\'ai pas pu joindre la page de Brise. Réessaie p
 function proposer(v) { dire(`Brise ${v} est prête. Clique ici pour l'installer.`, 'content', () => setTimeout(installer)); clearTimeout(fin); fin = setTimeout(cacher, 20000); }
 /** L'annonce attend que l'îlot soit visible et libre. */
 function annoncer(v) { if (!ilot.libre()) return void setTimeout(annoncer, 5000, v); proposer(v); }
+/** Une seule fois : les fonds animés se proposent, sans rien changer d'office. */
+function montrerFonds() { if (!ilot.libre()) return void setTimeout(montrerFonds, 5000); invoke('commande', { nom: 'fonds-vus' }); dire('Nouveau : ton fond d\'écran peut s\'animer. Clique ici pour essayer : Sahel le jour, Minuit la nuit.', 'content', () => invoke('changer_apparence', { fond: 'sahel', fondNuit: 'minuit' })); clearTimeout(fin); fin = setTimeout(cacher, 15000); }
 async function installer() { const n = ++tour; montrer('cherche', 'Je télécharge la nouvelle version, puis je reviens…', true); try { await invoke('installer_version'); if (n === tour) { clearTimeout(fin); fin = setTimeout(cacher, 15000); } } catch (e) { dire(VERSION[e] ?? VERSION.reseau, 'perdu'); } }
 async function chercherVersion() { montrer('cherche', 'Je regarde…', true); try { const v = await invoke('chercher_version'); v ? proposer(v) : dire('Tu as déjà la dernière version.'); } catch (e) { dire(VERSION[e] ?? VERSION.reseau, 'perdu'); } }
 
@@ -96,7 +99,7 @@ export async function traiter(texte) {
 export function ecouterCompagnon(i) {
   ilot = i; charger();
   ecouter('compagnon', charger); ecouter('apps', charger); ecouter('demande', traiter);
-  ecouter('version', annoncer); invoke('etat').then(e => e.version && annoncer(e.version)); // annoncée avant que l'îlot soit prêt
+  ecouter('version', annoncer); invoke('etat').then(e => { if (e.version) annoncer(e.version); if (!e.fonds_vus) setTimeout(montrerFonds, 20000); }); // annoncée avant que l'îlot soit prêt
   ecouter('a-jour', v => dire(`Me voilà à jour : Brise ${v}.`));
   ecouter('voix', ({ etat, texte, dictee }) => {
     if (etat === 'debut') { tour++; montrer('ecoute', 'J\'ouvre le micro…', true); }

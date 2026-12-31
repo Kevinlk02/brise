@@ -1,4 +1,4 @@
-import { invoke, ecouter, $, el, simplifier, animer, poserIcone, verre, trace } from './commun.js';
+import { invoke, ecouter, $, el, simplifier, animer, poserIcone, verre, trace, THEMES, apparence } from './commun.js';
 import { calculer, duree } from './calcul.js';
 import { note, ALIAS, BRUIT, comprendre } from './intentions.js';
 const H = 52, MAX = 7;
@@ -26,6 +26,8 @@ function commandes() {
     c('touche-windows', etat.touche_windows ? 'Rendre la touche Windows à Windows' : 'Ouvrir Brise avec la touche Windows', 'clavier raccourci', 'reglage'), c('menu-demarrer', 'Ouvrir le menu Démarrer de Windows', 'eteindre redemarrer arreter', 'barre'),
     c('annonces', etat.annonces ? 'Ne plus annoncer les nouvelles versions' : 'Annoncer les nouvelles versions', 'mise a jour brise', 'cloche'), c('quitter', 'Quitter Brise', 'fermer', 'quitter'),
     ...(compagnon.claude ? [c('oublier-claude', 'Déconnecter Claude', 'cle api ia', 'croix', () => invoke('oublier_claude'))] : [{ ...c('claude', 'Connecter Claude', 'cle api ia intelligence', 'micro'), garde: true, faire: demanderCle }, c('cle-claude', 'Créer une clé Claude', 'api ia console', 'web', () => invoke('ouvrir', { cible: 'https://platform.claude.com/settings/keys' }))]),
+    ...Object.entries(THEMES).map(([id, t]) => c('fond-' + id, `Fond animé : ${t.nom}`, 'ecran wallpaper paysage', 'soleil', () => invoke('changer_apparence', { fond: id, fondNuit: '' }))),
+    ...(apparence.fond ? [c('fond-mien', 'Reprendre mon image de fond', 'ecran wallpaper anime arreter', 'soleil', () => invoke('changer_apparence', { fond: '' }))] : []),
     r('network-wifi', 'Wi-Fi', 'wifi internet reseau'), r('bluetooth', 'Bluetooth', 'casque'), r('sound', 'Son', 'audio'), r('display', 'Affichage', 'ecran luminosite'), r('personalization-background', "Fond d'écran", 'wallpaper'),
   ];
 }

@@ -118,6 +118,9 @@ function une(brut, { apps }, entier = false) {
   if (/^verrouille/.test(t)) return { type: 'commande', nom: 'verrouiller', dit: 'Je verrouille' };
   if (/^(?:mets?|passer?)?(?: (?:le pc|l'ordinateur|l'ordi|toi))?(?: en)? ?veille$/.test(t)) return { type: 'commande', nom: 'veille', dit: 'Bonne nuit' };
   if (/capture(?:r|s)?(?: d'ecran| l'ecran)?$/.test(t)) return { type: 'ouvrir', cible: 'ms-screenclip:', dit: "Choisis la zone à capturer" };
+  if (m = /\bfonds?(?: d'ecran)?(?: animes?)? (brise|clair|minuit|sahel|lagune)(?: (?:pour |dans )?(?:le |la )?(jour|journee|nuit|soir))?$/.exec(t)) { const nom = m[1][0].toUpperCase() + m[1].slice(1), q = m[2]; return { type: 'fond', ...(!q ? { fond: m[1], nuit: '' } : /^j/.test(q) ? { fond: m[1] } : { nuit: m[1] }), dit: `Fond ${nom}${!q ? '' : /^j/.test(q) ? ' le jour' : ' la nuit'}` }; }
+  if (/^(?:enlev\w*|retir\w*|arret\w*|coup\w*|desactiv\w*|supprim\w*)(?: moi)? (?:le |les )?fonds?(?: d'ecran)? animes?$|^(?:remet\w*|repren\w*) mon (?:fond|image)(?: d'ecran| de fond)?$/.test(t)) return { type: 'fond', fond: '', dit: 'Je remets ton image' };
+  if (/^(?:met\w*|activ\w*|lanc\w*|affich\w*)?(?: moi)? ?(?:le |un |les |des )?fonds?(?: d'ecran)? animes?$/.test(t)) return { type: 'fond', fond: 'sahel', nuit: 'minuit', dit: 'Sahel le jour, Minuit la nuit' };
   if (m = /theme (brise|clair|minuit|sahel|lagune)$/.exec(t)) return { type: 'theme', theme: m[1], dit: `Thème ${m[1][0].toUpperCase() + m[1].slice(1)}` };
   if (m = /^(?:note|noter|prends? en note|prends? note)(?: que| de| :)?\s+(.+)$/d.exec(t)) return { type: 'note', texte: dit(1), dit: "C'est noté" };
   if (/^(?:ouvr\w*|montr\w*|affich\w*|lis)(?: moi)? (?:mes|les) notes$/.test(t)) return { type: 'notes', dit: 'Voici tes notes' };

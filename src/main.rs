@@ -27,7 +27,7 @@ use windows::{Win32::{Foundation::*, Graphics::Gdi::*, System::{LibraryLoader::{
 
 // Tailles des fenêtres (transparentes), en pixels à 100 %.
 const BARRE: (f64, f64) = (780., 600.);
-const DOCK_H: f64 = 680.;
+const DOCK_H: f64 = 840.;
 const ILOT: (f64, f64) = (660., 360.);
 
 /// Zones de chaque fenêtre qui reçoivent la souris ; ailleurs, le clic traverse.
@@ -127,12 +127,21 @@ fn icone(id: String, style: String, teinte: String) -> Option<String> {
     apps::icone(&id, &style, [(n >> 16) as u8, (n >> 8) as u8, n as u8])
 }
 #[derive(Serialize, Clone)]
-struct Apparence { theme: String, icones: String, bureau: String }
+struct Apparence { theme: String, icones: String, bureau: String, fond: String, fond_nuit: String }
 #[tauri::command(async)]
-fn apparence() -> Apparence { let c = config::lire(); Apparence { theme: c.theme, icones: c.icones, bureau: c.bureau } }
+fn apparence() -> Apparence { let c = config::lire(); Apparence { theme: c.theme, icones: c.icones, bureau: c.bureau, fond: c.fond, fond_nuit: c.fond_nuit } }
 #[tauri::command(async)]
-fn changer_apparence(app: AppHandle, theme: Option<String>, icones: Option<String>, bureau: Option<String>) {
-    config::modifier(|c| { if let Some(t) = theme { c.theme = t } if let Some(i) = icones { c.icones = i } if let Some(b) = bureau { c.bureau = b } });
+fn changer_apparence(app: AppHandle, theme: Option<String>, icones: Option<String>, bureau: Option<String>, fond: Option<String>, fond_nuit: Option<String>) {
+    config::modifier(|c| { if let Some(t) = theme { c.theme = t } if let Some(i) = icones { c.icones = i } 
+        // Le fond animé passe devant les icônes de Windows : l'un remplace l'autre.
+        if let Some(b) = bureau { if b == "windows" { c.fond.clear() } c.bureau = b }
+        if let Some(f) = fond { if !f.is_empty() && c.bureau == "windows" { c.bureau = "verre".into() } if !f.is_empty() { c.fonds_vus = true }
+            // Changer seulement le jour laisse la nuit comme elle était.
+            if fond_nuit.is_none() && c.fond_nuit.is_empty() && !f.is_empty() { c.fond_nuit = c.fond.clone() }
+            c.fond = f;
+        }
+        if let Some(n) = fond_nuit { c.fond_nuit = n }
+    });
     let _ = app.emit("apparence", apparence());
 }
 #[tauri::command(async)]
@@ -189,13 +198,17 @@ fn enregistrer_epingles(ids: Vec<String>) { config::modifier(|c| c.epingles = So
 fn zone(f: WebviewWindow, zone: Zone) { ZONES.lock().unwrap().get_or_insert_default().insert(f.label().into(), zone); }
 #[derive(Serialize)]
 struct Fond { image: Option<String>, l: f64, h: f64, x: f64, y: f64 }
+/// La copie floue du fond animé, donnée par la page du bureau : le verre du dock la montre à la place du fond de Windows.
+static FOND_ANIME: Mutex<Option<String>> = Mutex::new(None);
+#[tauri::command(async)]
+fn fond_anime(app: AppHandle, image: Option<String>) { let mut f = FOND_ANIME.lock().unwrap(); if *f != image { *f = image; drop(f); let _ = app.emit_to("dock", "fond", ()); } }
 /// Le fond d'écran flouté et la position de la fenêtre dans l'écran.
 #[tauri::command(async)]
 fn fond(f: WebviewWindow) -> Fond {
     let e = ecran_principal();
     let (l, h) = ((e.r.2 - e.r.0) as f64, (e.r.3 - e.r.1) as f64);
     let p = f.outer_position().unwrap_or_default();
-    Fond { image: verre::fond(l as u32, h as u32), l: l / e.k, h: h / e.k, x: (p.x - e.r.0) as f64 / e.k, y: (p.y - e.r.1) as f64 / e.k }
+    Fond { image: FOND_ANIME.lock().unwrap().clone().or_else(|| verre::fond(l as u32, h as u32)), l: l / e.k, h: h / e.k, x: (p.x - e.r.0) as f64 / e.k, y: (p.y - e.r.1) as f64 / e.k }
 }
 /// Les cases du bureau qui reçoivent la souris ; `tout` pendant un déplacement.
 static CASES: Mutex<(Vec<Zone>, bool)> = Mutex::new((vec![], false));
@@ -208,17 +221,20 @@ fn deplacer_icone(id: String, x: i32, y: i32) { bureau::deplacer(&id, x, y); REN
 #[tauri::command(async)]
 fn menu_icone(id: String) { bureau::menu(&id) }
 static RENVOYER_BUREAU: AtomicBool = AtomicBool::new(false);
-fn bureau_dessine() -> bool { matches!(config::lire().bureau.as_str(), "verre" | "tuiles") }
+/// Une fenêtre occupe tout l'écran principal.
+static COUVERT: AtomicBool = AtomicBool::new(false);
 /// Suit la liste du bureau et tient notre calque à sa place.
 fn guetter_bureau(app: AppHandle) {
     let Some(f) = app.get_webview_window("bureau") else { return };
     let Ok(h) = f.hwnd() else { return };
     let h = HWND(h.0 as _);
     let (mut avant, mut dernier, mut traverse) = (bureau::Bureau::default(), None::<Ecran>, true);
+    let mut anime = None;
     let mut t = Rythme::new();
     loop {
         t.attendre();
-        let dessine = bureau_dessine();
+        let (icones, fond) = { let c = config::lire(); (matches!(c.bureau.as_str(), "verre" | "tuiles"), !c.fond.is_empty()) };
+        let dessine = icones || fond;
         if t.tous(12) {
             // La liste de Windows ne disparaît qu'une fois la nôtre prête.
             bureau::montrer_windows(match config::lire().bureau.as_str() { "windows" => true, "masque" => false, _ => avant.elements.is_empty() });
@@ -230,8 +246,13 @@ fn guetter_bureau(app: AppHandle) {
         }
         if !dessine { continue; }
         let renvoyer = RENVOYER_BUREAU.swap(false, SeqCst);
+        // Le fond ne bouge que branché, et si quelqu'un peut le voir.
+        if t.tous(30) || renvoyer {
+            let a = Some(fond && !COUVERT.load(SeqCst) && statut::secteur() && fenetres::session_ouverte());
+            if a != anime || renvoyer { let _ = app.emit_to("bureau", "anime", a); anime = a; }
+        }
         if t.tous(110) || renvoyer {
-            if let Ok(b) = bureau::lire() { if b != avant || renvoyer { let _ = app.emit_to("bureau", "elements", &b); avant = b; } }
+            if let Ok(b) = if icones { bureau::lire() } else { Ok(Default::default()) } { if b != avant || renvoyer { let _ = app.emit_to("bureau", "elements", &b); avant = b; } }
         }
         let Some(e) = dernier else { continue };
         let p = souris();
@@ -314,9 +335,9 @@ fn humeur(app: AppHandle, etat: String) { let _ = app.emit_to("ilot", "humeur", 
 #[tauri::command(async)]
 fn sonner() { systeme::sonner() }
 #[derive(Serialize)]
-struct Etat { dock: bool, ilot: bool, barre_windows_masquee: bool, demarrage: bool, annonces: bool, touche_windows: bool, version: Option<String> }
+struct Etat { dock: bool, ilot: bool, barre_windows_masquee: bool, demarrage: bool, annonces: bool, touche_windows: bool, fonds_vus: bool, version: Option<String> }
 #[tauri::command(async)]
-fn etat() -> Etat { let c = config::lire(); Etat { dock: c.dock, ilot: c.ilot, barre_windows_masquee: c.barre_windows_masquee, demarrage: systeme::au_demarrage(), annonces: c.annonces, touche_windows: c.touche_windows, version: maj::nouvelle() } }
+fn etat() -> Etat { let c = config::lire(); Etat { dock: c.dock, ilot: c.ilot, barre_windows_masquee: c.barre_windows_masquee, demarrage: systeme::au_demarrage(), annonces: c.annonces, touche_windows: c.touche_windows, fonds_vus: c.fonds_vus, version: maj::nouvelle() } }
 #[tauri::command(async)]
 fn commande(app: AppHandle, nom: String, valeur: Option<f32>) {
     match nom.as_str() {
@@ -339,6 +360,7 @@ fn commande(app: AppHandle, nom: String, valeur: Option<f32>) {
         "touche-windows" => { config::modifier(|c| c.touche_windows = !c.touche_windows); raccourci::TOUCHE_WINDOWS.store(config::lire().touche_windows, SeqCst); }
         // La barre de Brise finit d'abord de se fermer.
         "menu-demarrer" => { thread::sleep(Duration::from_millis(300)); fenetres::menu_demarrer(); }
+        "fonds-vus" => config::modifier(|c| c.fonds_vus = true),
         "annonces" => config::modifier(|c| c.annonces = !c.annonces),
         "quitter" => app.exit(0),
         _ => {}
@@ -386,6 +408,7 @@ fn guetter(app: AppHandle) {
                     && MonitorFromWindow(h, MONITOR_DEFAULTTONEAREST) == MonitorFromPoint(POINT::default(), MONITOR_DEFAULTTOPRIMARY)
                     && (IsZoomed(h).as_bool() || (r.left <= e.r.0 && r.top <= e.r.1 && r.right >= e.r.2 && r.bottom >= e.r.3))
             };
+            COUVERT.store(couvert, SeqCst);
         }
         if t.tous(60) && config::lire().barre_windows_masquee { systeme::tenir_barre_masquee(); }
         if t.tous(180) { let d = verre::date_fond(); if d != date { date = d; let _ = app.emit("fond", ()); } }
@@ -498,7 +521,7 @@ fn main() {
     tauri::Builder::default()
         // Sinon la fenêtre de devant capte le clavier, et notre crochet n'entend plus rien tant que la barre est ouverte.
         .device_event_filter(tauri::DeviceEventFilter::Always)
-        .invoke_handler(tauri::generate_handler![barre_fermee, demander_barre, lister_apps, icone, ouvrir, chercher_fichiers, fenetre, epingles, favoris, enregistrer_epingles, zone, fond, media_action, minuteur, mesures, batterie, media_temps, copies, copie, lire_notes, ecouter, voix_absente, voix_texte, barre_curseur, demande, chercher_dans_barre, compagnon, renommer, demander_claude, chercher_version, installer_version, connecter_claude, oublier_claude, fermer_app, noter, ouvrir_notes, lire_statut, apparence, changer_apparence, cases_bureau, saisie_bureau, deplacer_icone, menu_icone, fin_ecoute, pret, ilot_priorite, humeur, sonner, etat, commande])
+        .invoke_handler(tauri::generate_handler![barre_fermee, demander_barre, lister_apps, icone, ouvrir, chercher_fichiers, fenetre, epingles, favoris, enregistrer_epingles, zone, fond, fond_anime, media_action, minuteur, mesures, batterie, media_temps, copies, copie, lire_notes, ecouter, voix_absente, voix_texte, barre_curseur, demande, chercher_dans_barre, compagnon, renommer, demander_claude, chercher_version, installer_version, connecter_claude, oublier_claude, fermer_app, noter, ouvrir_notes, lire_statut, apparence, changer_apparence, cases_bureau, saisie_bureau, deplacer_icone, menu_icone, fin_ecoute, pret, ilot_priorite, humeur, sonner, etat, commande])
         .setup(move |app| {
             let a = app.handle().clone();
             let _ = APP.set(a.clone());

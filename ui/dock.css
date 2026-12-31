@@ -23,7 +23,7 @@
 .jauge::after{content:"";position:absolute;right:-4px;top:3px;width:2px;height:4px;border-radius:0 2px 2px 0;background:currentColor}
 .jauge i{display:block;height:100%;border-radius:1.500px;background:currentColor;transition:width .5s var(--pose)}
 .jauge.charge i{background:#35c75a}.jauge.faible i{background:#ff5a4d}
-#centre{position:absolute;bottom:90px;left:0;width:336px;padding:14px;border-radius:28px;isolation:isolate;display:grid;gap:11px;opacity:0;scale:.94;translate:0 10px;transform-origin:80% 100%;pointer-events:none;box-shadow:0 22px 46px -10px var(--ombre),0 1px 6px var(--ombre);transition:opacity .14s,scale .16s,translate .16s}
+#centre{position:absolute;bottom:90px;left:0;width:336px;padding:14px;border-radius:28px;isolation:isolate;display:grid;gap:10px;opacity:0;scale:.94;translate:0 10px;transform-origin:80% 100%;pointer-events:none;box-shadow:0 22px 46px -10px var(--ombre),0 1px 6px var(--ombre);transition:opacity .14s,scale .16s,translate .16s}
 #centre.ouvert{opacity:1;scale:1;translate:0 0;pointer-events:auto;transition:opacity .15s,scale .4s var(--pose),translate .4s var(--pose)}
 .grille{display:grid;grid-template-columns:1fr 1fr;gap:9px}
 .carreau{display:flex;align-items:center;gap:10px;height:56px;padding:0 10px;border-radius:19px;background:var(--case);text-align:left;min-width:0;transition:scale .3s var(--pose)}
@@ -45,6 +45,10 @@
 .choix{position:relative;display:grid;grid-template-columns:repeat(4,1fr);height:36px;padding:3px;border-radius:14px;background:var(--case)}
 .choix::before{content:"";position:absolute;top:3px;left:3px;width:calc((100% - 6px)/4);height:30px;border-radius:11px;background:var(--accent);transform:translateX(calc(var(--n,0)*100%));transition:transform .34s var(--pose)}
 .choix button{position:relative;font-size:12.500px;font-weight:500;border-radius:11px;transition:color .2s}.choix [aria-pressed=true]{color:var(--sur)}
+.paysages{display:grid;grid-template-columns:44px repeat(5,1fr);align-items:center;height:32px;padding:0 4px;font-size:13px}.paysages button{display:grid;place-items:center;height:32px}
+.paysages i{width:40px;height:24px;border-radius:9px;box-shadow:inset 0 0 0 1px #8885;outline:2.500px solid transparent;outline-offset:2px;transition:outline-color .2s,scale .3s var(--pose)}.paysages [aria-pressed=true] i{outline-color:var(--accent)}.paysages button:active i{scale:.9}
+.p-sahel{background:linear-gradient(#6fa3c8,#f3c79b 45%,#c47a49 46%,#7d3a22)}.p-minuit{background:radial-gradient(1px 1px at 30% 30%,#fff 60%,#0000),radial-gradient(1px 1px at 70% 22%,#fff 60%,#0000),radial-gradient(1px 1px at 52% 52%,#fff 60%,#0000),linear-gradient(#0a1024,#33305c 78%,#04060c 79%)}.p-lagune{background:linear-gradient(120deg,#07566a,#17a3a0 60%,#b9ead0)}.p-brise{background:linear-gradient(165deg,#3a78d8 20%,#dcebff 21% 34%,#6fa8ee 58%,#eef5ff 59%,#9cc4f5)}.p-clair{background:linear-gradient(#8ec3ea,#ffe9cf 52%,#fff 56%,#c9d6ee)}
+.choix.deux{grid-template-columns:1fr 1fr}.choix.deux::before{width:calc((100% - 6px)/2)}
 .regle{display:flex;align-items:center;justify-content:space-between;height:28px;padding:0 4px;font-size:13px;width:100%;text-align:left}
 .regle i{position:relative;width:40px;height:24px;border-radius:12px;background:var(--survol);box-shadow:inset 0 0 0 1px var(--ligne);transition:background .25s}
 .regle i::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:9px;background:#fff;box-shadow:0 1px 3px #0005;transition:transform .32s var(--pose)}

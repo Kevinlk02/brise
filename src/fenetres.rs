@@ -149,6 +149,8 @@ pub fn dictee_windows() {
     }
 }
 /// Touche Windows + une lettre.
+/// La session est ouverte. Verrouillée, le bureau de saisie appartient à Windows et ne s'ouvre pas.
+pub fn session_ouverte() -> bool { unsafe { use windows::Win32::System::StationsAndDesktops::*; OpenInputDesktop(DESKTOP_CONTROL_FLAGS(0), false, DESKTOP_SWITCHDESKTOP).map(|d| { let _ = CloseDesktop(d); }).is_ok() } }
 /// Le menu Démarrer de Windows, toujours là pour qui en a besoin.
 pub fn menu_demarrer() {
     let t = |f| INPUT { r#type: INPUT_KEYBOARD, Anonymous: INPUT_0 { ki: KEYBDINPUT { wVk: VK_LWIN, dwFlags: f | KEYEVENTF_EXTENDEDKEY, dwExtraInfo: crate::raccourci::MOI, ..Default::default() } } };

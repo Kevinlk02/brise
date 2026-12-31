@@ -64,7 +64,7 @@ const bouger = boucle(dt => {
 function zoner(x, l) {
   let y = innerHeight - 72 - (souris !== null ? 26 : 0), z = { x, y, l, h: innerHeight - y };
   const haut = centreOuvert ? centre : menuDe ? menu : null;
-  if (haut) { const r = { left: haut.offsetLeft, right: haut.offsetLeft + haut.offsetWidth, top: haut.offsetTop }, g = Math.min(x, r.left); z = { x: g, y: r.top - 12, l: Math.max(x + l, r.right) - g, h: innerHeight - r.top + 12 }; }
+  if (haut) { const k = +haut.style.zoom || 1, r = { left: haut.offsetLeft * k, right: (haut.offsetLeft + haut.offsetWidth) * k, top: haut.offsetTop * k }, g = Math.min(x, r.left); z = { x: g, y: r.top - 12, l: Math.max(x + l, r.right) - g, h: innerHeight - r.top + 12 }; }
   z = Object.fromEntries(Object.entries(z).map(([k, n]) => [k, Math.round(n)]));
   const s = JSON.stringify(z); if (s !== zoneAvant) { zoneAvant = s; invoke('zone', { zone: z }); }
 }
@@ -75,9 +75,15 @@ function montrerBulle(it) {
 }
 function quitter() { souris = null; montrerBulle(null); fermerMenu(); clearTimeout(depart); depart = setTimeout(() => basculerCentre(false), 700); bouger(); }
 let depart = 0;
+function caler() {
+  // Sur un petit écran, le panneau rétrécit au lieu de dépasser en haut.
+  centre.style.zoom = 1; const k = Math.min(1, (Math.min(innerHeight, fond.y + innerHeight) - 98) / centre.offsetHeight); centre.style.zoom = k;
+  const l = 336 * k, e = items.find(i => i.fixe), g = Math.max(8, Math.min(innerWidth - l - 8, e.c + e.t.x / 2 + MARGE - l)); centre.style.left = g / k + 'px'; centre.style.bottom = 90 / k + 'px'; const r = centre.getBoundingClientRect(); vc.place(fond.x + g, fond.y + innerHeight - 90 - r.height);
+}
+centre.addEventListener('taille', () => { if (centreOuvert) { caler(); bouger(); } });
 function basculerCentre(x) {
   if (x === centreOuvert) return; centreOuvert = x; montrerBulle(null);
-  if (x) { const e = items.find(i => i.fixe), g = Math.max(8, Math.min(innerWidth - 344, e.c + e.t.x / 2 + MARGE - 336)); centre.style.left = g + 'px'; vc.place(fond.x + g, fond.y + centre.offsetTop); }
+  if (x) caler();
   ouvrirCentre(x); bouger();
 }
 document.onmousemove = e => {

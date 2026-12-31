@@ -43,7 +43,9 @@ export const THEMES = {
   sahel: { nom: 'Sahel', mode: 'sombre', fond: 'linear-gradient(160deg,#f0a04b,#7a2f12)', teinte: '#ffc58a' },
   lagune: { nom: 'Lagune', mode: 'sombre', fond: 'linear-gradient(160deg,#5fe0c4,#0a4a4a)', teinte: '#8ff0da' },
 };
-export let apparence = { theme: 'brise', icones: 'tuiles', bureau: 'verre' };
+export let apparence = { theme: 'brise', icones: 'tuiles', bureau: 'verre', fond: '', fond_nuit: '' };
+/** Le fond animé à montrer maintenant : celui du jour, celui de la nuit (19 h à 7 h), ou rien. */
+export const fondDe = (a, h = new Date().getHours()) => a.fond && (h >= 19 || h < 7) && a.fond_nuit || a.fond;
 const nuit = matchMedia('(prefers-color-scheme:dark)');
 let prevenir = () => {};
 function appliquer(a) {

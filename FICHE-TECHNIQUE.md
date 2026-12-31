@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Version | 1.1.1 |
+| Version | 1.2.0 |
 | Système | Windows 11, 64 bits (essayée sur un PC Windows 11) |
 | Fichier | `Brise-Installation.exe`, 18 Mo, tout compris |
 | Écrit en | Rust et Tauri 2 ; l'interface est en HTML, CSS et JavaScript, sans bibliothèque |
@@ -46,6 +46,14 @@ Par défaut (`"voix": "windows"` dans `config.json`), Brise lance la dictée de 
 
 Avec `"voix": "locale"`, puis Brise relancée, la reconnaissance se fait sur le PC, sans internet, avec Whisper. Il faut Python 3 installé pour l'utilisateur, `pip install faster-whisper`, et un modèle déjà téléchargé : `large-v3-turbo` avec une carte NVIDIA, sinon `medium` ou `small`.
 
+## Les fonds animés
+
+Chaque paysage est un petit programme pour la carte graphique (WebGL, `ui/fonds.js`), pas une vidéo : quelques Ko, net à toutes les tailles. Il est dessiné dans la fenêtre du bureau, sous les icônes, à 30 images par seconde et aux trois quarts de la définition de l'écran.
+
+Brise l'arrête sur batterie, quand une fenêtre couvre l'écran principal, ou quand la session est verrouillée. Mesuré sur un portable avec une RTX 4070, en 1920 × 1080 : environ 5 % de la carte graphique avec Sahel, 0 % à l'arrêt. Un PC sans carte graphique dédiée demandera davantage.
+
+Dans `config.json` : `fond` pour le jour, `fond_nuit` pour la nuit (vide : le même).
+
 ## Claude (facultatif)
 
 Taper « Connecter Claude » dans la recherche et coller sa clé API. Elle est gardée dans le Gestionnaire d'identification de Windows. L'usage est facturé sur le compte de la clé.
@@ -86,5 +94,6 @@ Le script teste, compile et signe. Il laisse dans `publier` les deux fichiers à
 | `src/systeme.rs`, `statut.rs`, `mesures.rs`, `media.rs` | Son, barre Windows, réseau, processeur, musique |
 | `src/copies.rs`, `fichiers.rs`, `config.rs`, `journal.rs` | Copies récentes, recherche de fichiers, réglages, journal |
 | `src/claude.rs` | Claude |
+| `ui/fonds.js`, `bureau.js` | Fonds animés, icônes du bureau |
 | `ui/intentions.js` | Compréhension des phrases |
 | `ui/commun.js` | Thèmes et animations |
