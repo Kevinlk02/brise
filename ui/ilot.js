@@ -57,7 +57,7 @@ const derouler = x => { deplie = x; $('#derouler').setAttribute('aria-expanded',
 $('#derouler').append(trace('bas', 18)); $('#replier').append(trace('haut', 18)); $('#derouler').onclick = () => derouler(true); $('#replier').onclick = () => derouler(false);
 $('#r-lecture').onclick = () => invoke('media_action', { action: 'lecture' });
 function lancerMinuteur(s, nom = '') { if (!s) return arreter(); clearInterval(sonne); sonne = null; motif = nom; duree = s; fin = Date.now() + s * 1000; invoke('ilot_priorite', { niveau: 1 }); rendre(); }
-ecouterCompagnon({ rendre: () => rendre(), minuteur: lancerMinuteur, survole: () => large });
+ecouterCompagnon({ rendre: () => rendre(), minuteur: lancerMinuteur, survole: () => large, libre: () => corps.classList.contains('visible') && !parole.humeur && !dictee && !sonne });
 for (const a of ['precedent', 'suivant', 'lecture']) $('#' + a).onclick = () => invoke('media_action', { action: a });
 document.oncontextmenu = e => e.preventDefault();
 

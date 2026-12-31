@@ -59,12 +59,23 @@ async function agir(a) {
 async function enchainer(actions) { const dits = []; for (const [i, a] of actions.entries()) { if (i) await pause(350); dits.push(await agir(a)); } return dits.filter(Boolean); }
 const phrase = l => l.map((x, i) => i ? x[0].toLowerCase() + x.slice(1) : x).join(', puis ');
 
+/** Les nouvelles versions de Brise : on prévient, et rien ne s'installe sans un clic. */
+const VERSION = { reseau: 'Je n\'ai pas pu joindre la page de Brise. Réessaie plus tard.', verification: 'Le fichier reçu n\'est pas le bon : je ne l\'installe pas.', copie: 'Windows a refusé le fichier. Télécharge la nouvelle version depuis la page de Brise.' };
+function proposer(v) { dire(`Brise ${v} est prête. Clique ici pour l'installer.`, 'content', () => setTimeout(installer)); clearTimeout(fin); fin = setTimeout(cacher, 20000); }
+/** L'annonce attend que l'îlot soit visible et libre. */
+function annoncer(v) { if (!ilot.libre()) return void setTimeout(annoncer, 5000, v); proposer(v); }
+async function installer() { const n = ++tour; montrer('cherche', 'Je télécharge la nouvelle version, puis je reviens…', true); try { await invoke('installer_version'); if (n === tour) { clearTimeout(fin); fin = setTimeout(cacher, 15000); } } catch (e) { dire(VERSION[e] ?? VERSION.reseau, 'perdu'); } }
+async function chercherVersion() { montrer('cherche', 'Je regarde…', true); try { const v = await invoke('chercher_version'); v ? proposer(v) : dire('Tu as déjà la dernière version.'); } catch (e) { dire(VERSION[e] ?? VERSION.reseau, 'perdu'); } }
+
 export async function traiter(texte) {
   const n = ++tour;
+  if (texte === '§installer') return installer();
+  if (texte === '§version') return chercherVersion();
   if (texte === '§claude') return dire(`Claude est connecté. Pose-moi une question !`);
   montrer('cherche', texte);
   const actions = comprendre(texte, { apps });
   if (!actions.length) return cacher();
+  if (actions[0].type === 'version') return chercherVersion();
   const libre = actions.find(a => a.type === 'inconnu' || a.type === 'question');
   try {
     if (!libre) return dire(phrase(await enchainer(actions)));
@@ -85,6 +96,8 @@ export async function traiter(texte) {
 export function ecouterCompagnon(i) {
   ilot = i; charger();
   ecouter('compagnon', charger); ecouter('apps', charger); ecouter('demande', traiter);
+  ecouter('version', annoncer); invoke('etat').then(e => e.version && annoncer(e.version)); // annoncée avant que l'îlot soit prêt
+  ecouter('a-jour', v => dire(`Me voilà à jour : Brise ${v}.`));
   ecouter('voix', ({ etat, texte, dictee }) => {
     if (etat === 'debut') { tour++; montrer('ecoute', 'J\'ouvre le micro…', true); }
     else if (etat === 'windows-debut') { tour++; montrer('ecoute', 'Première fois : si Windows te pose une question, réponds-lui.', true); }

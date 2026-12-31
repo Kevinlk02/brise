@@ -113,6 +113,7 @@ function une(brut, { apps }, entier = false) {
   if (/^(?:(?:remets?|mets?)(?: la)? )?(?:chanson|musique|morceau|titre|piste)? ?precedente?$/.test(t)) return { type: 'media', action: 'precedent', dit: 'Précédente' };
 
   // L'ordinateur
+  if (/^(?:mets?[ -]toi|mettre|mets?)(?: brise)? a jour(?: brise)?$|^(?:cherche\w* )?(?:une |la )?(?:nouvelle version|mise a jour)(?: de brise)?$/.test(t)) return { type: 'version' };
   if (/^verrouille/.test(t)) return { type: 'commande', nom: 'verrouiller', dit: 'Je verrouille' };
   if (/^(?:mets?|passer?)?(?: (?:le pc|l'ordinateur|l'ordi|toi))?(?: en)? ?veille$/.test(t)) return { type: 'commande', nom: 'veille', dit: 'Bonne nuit' };
   if (/capture(?:r|s)?(?: d'ecran| l'ecran)?$/.test(t)) return { type: 'ouvrir', cible: 'ms-screenclip:', dit: "Choisis la zone à capturer" };

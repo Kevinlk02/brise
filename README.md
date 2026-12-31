@@ -3,13 +3,13 @@
 <p align="center">Une interface légère pour Windows : une barre de recherche, un dock, un îlot,<br>et <b>Zéphyr</b>, un compagnon à qui tu peux parler.</p>
 <p align="center"><a href="https://github.com/Kevinlk02/brise/releases/latest/download/Brise-Installation.exe"><b>⬇ Télécharger Brise pour Windows</b></a> (18 Mo)</p>
 
-<p align="center"><img src="docs/apercu.gif" width="800" alt="La barre de recherche ouvre une application et lance un minuteur, puis Zéphyr écoute"></p>
+<p align="center"><img src="docs/apercu.gif" width="800" alt="On dit « ouvre la calculatrice », Zéphyr l'ouvre, puis les thèmes changent"></p>
+
+## Voir Brise en une minute
+
+<a href="docs/presentation-brise.mp4"><img src="docs/video.jpg" width="560" alt="Regarder la présentation de Brise"></a>
 
 ## Installer
-
-**En vidéo (1 min 26) :**
-
-<a href="docs/installer-brise.mp4"><img src="docs/video.jpg" width="560" alt="Regarder la vidéo d'installation"></a>
 
 1. Télécharge [**Brise-Installation.exe**](https://github.com/Kevinlk02/brise/releases/latest/download/Brise-Installation.exe) et ouvre-le.
 2. Windows peut afficher un écran bleu « Windows a protégé votre ordinateur ». Brise n'a pas de signature payante, donc Windows ne la connaît pas encore. Si le fichier vient bien de cette page, clique sur **Informations complémentaires**, puis **Exécuter quand même**.
@@ -35,15 +35,28 @@ Brise laisse la barre des tâches de Windows en place. Pour la remplacer : clic 
 
 ## Mettre à jour
 
-Télécharge le nouveau `Brise-Installation.exe` et ouvre-le : pas besoin de désinstaller, tes réglages et tes notes sont gardés.
+À partir de la version 1.1.0, Zéphyr te prévient quand une nouvelle version est prête. Tu cliques, Brise se ferme, se met à jour et revient. Rien ne s'installe sans ton clic, et tes réglages et tes notes sont gardés.
+
+Tu peux aussi dire « mets-toi à jour », ou taper « nouvelle version » dans la barre. Pour ne plus être prévenu : tape « annoncer ».
+
+Tu as la 1.0.0, la 1.0.1 ou la 1.0.2 ? Télécharge une dernière fois le fichier et ouvre-le.
 
 ## Désinstaller
 
 Paramètres de Windows › Applications › Applications installées › **Brise** › Désinstaller. Une case permet d'effacer aussi tes réglages et tes notes.
 
+## Sécurité
+
+- **Chaque mise à jour est signée.** Brise refuse un fichier modifié, même s'il vient de la page GitHub.
+- **Pas de droits administrateur**, ni à l'installation, ni après.
+- **Le code est public** : chacun peut vérifier ce que fait Brise.
+
+Le détail, et comment signaler un problème : [SECURITY.md](SECURITY.md).
+
 ## Tes données
 
 - Brise n'envoie rien à son auteur : ni compte, ni statistiques, ni publicité.
+- **Les nouvelles versions** : Brise regarde au lancement, puis une fois par jour, s'il y en a une sur GitHub. GitHub voit alors ton adresse internet, comme pour toute page visitée. Cela se coupe.
 - **La voix** passe par la dictée de Windows : quand tu parles, le son est traité en ligne par Microsoft. Il faut donc internet.
 - **Claude** est facultatif. Si tu ajoutes ta propre clé, les phrases que Brise ne comprend pas seule partent chez Anthropic, avec le nom de tes applications installées.
 - Tes copies récentes restent en mémoire et disparaissent quand Brise se ferme. Les réglages, les notes et le journal des pannes restent sur ton PC.
@@ -60,6 +73,6 @@ Paramètres de Windows › Applications › Applications installées › **Brise
 
 ## Pour les curieux
 
-[Fiche technique](FICHE-TECHNIQUE.md) · [Bibliothèques utilisées](LICENCES-TIERS.md)
+[Fiche technique](FICHE-TECHNIQUE.md) · [Sécurité](SECURITY.md) · [Bibliothèques utilisées](LICENCES-TIERS.md)
 
 Brise est gratuite à utiliser et à essayer. © 2026 Kevinlk02, tous droits réservés sur le code.

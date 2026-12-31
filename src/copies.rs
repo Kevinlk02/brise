@@ -34,9 +34,9 @@ fn secret() -> bool {
 fn vignette(dib: &[u8]) -> Option<String> {
     let n = |i: usize| dib.get(i..i + 4).map(|b| u32::from_le_bytes(b.try_into().unwrap()));
     let (tete, bits, comp, coul) = (n(0)?, n(12)? >> 16, n(16)?, n(32)?);
-    let palette = if bits <= 8 { (if coul == 0 { 1 << bits } else { coul }) * 4 } else if comp == 3 && tete == 40 { 12 } else { 0 };
+    let palette = if bits <= 8 { (if coul == 0 { 1 << bits } else { coul }).wrapping_mul(4) } else if comp == 3 && tete == 40 { 12 } else { 0 };
     let mut f = b"BM".to_vec();
-    f.extend((14 + dib.len() as u32).to_le_bytes()); f.extend([0; 4]); f.extend((14 + tete + palette).to_le_bytes()); f.extend(dib);
+    f.extend((14 + dib.len() as u32).to_le_bytes()); f.extend([0; 4]); f.extend((palette.wrapping_add(tete).wrapping_add(14)).to_le_bytes()); f.extend(dib);
     let i = image::load_from_memory_with_format(&f, image::ImageFormat::Bmp).ok()?.thumbnail(260, 160).to_rgb8();
     let (l, h) = i.dimensions();
     crate::apps::png(l, h, image::DynamicImage::ImageRgb8(i).to_rgba8().into_raw())
@@ -77,6 +77,7 @@ fn ranger(c: Contenu, vue: String) {
     l.retain(|x| if matches!(x.contenu, Contenu::Image(_)) { k += 1; k <= 4 } else { true });
 }
 pub fn suivre(change: impl Fn() + Send + 'static) {
+    PAUSE.store(crate::config::lire().copies_pause, SeqCst);
     std::thread::spawn(move || {
         let mut avant = unsafe { GetClipboardSequenceNumber() };
         loop {

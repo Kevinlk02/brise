@@ -21,7 +21,9 @@ function commandes() {
     c('capture', "Capturer l'écran", 'screenshot photo', 'capture', () => invoke('ouvrir', { cible: 'ms-screenclip:' })),
     c('barre-windows', etat.barre_windows_masquee ? 'Remettre la barre Windows' : 'Masquer la barre Windows', 'taches taskbar', 'barre'),
     c('dock', etat.dock ? 'Masquer le dock' : 'Afficher le dock', '', 'dock'), c('ilot', etat.ilot ? "Masquer l'îlot" : "Afficher l'îlot", '', 'ilot'),
-    c('demarrage', etat.demarrage ? 'Ne plus lancer Brise au démarrage' : 'Lancer Brise au démarrage', 'windows', 'depart'), c('quitter', 'Quitter Brise', 'fermer', 'quitter'),
+    c('demarrage', etat.demarrage ? 'Ne plus lancer Brise au démarrage' : 'Lancer Brise au démarrage', 'windows', 'depart'),
+    etat.version ? c('installer-version', `Installer Brise ${etat.version}`, 'mettre a jour mise a jour nouvelle version', 'depart', () => invoke('demande', { texte: '§installer' })) : c('chercher-version', 'Chercher une nouvelle version de Brise', 'mettre a jour mise a jour', 'depart', () => invoke('demande', { texte: '§version' })),
+    c('annonces', etat.annonces ? 'Ne plus annoncer les nouvelles versions' : 'Annoncer les nouvelles versions', 'mise a jour brise', 'cloche'), c('quitter', 'Quitter Brise', 'fermer', 'quitter'),
     ...(compagnon.claude ? [c('oublier-claude', 'Déconnecter Claude', 'cle api ia', 'croix', () => invoke('oublier_claude'))] : [{ ...c('claude', 'Connecter Claude', 'cle api ia intelligence', 'micro'), garde: true, faire: demanderCle }, c('cle-claude', 'Créer une clé Claude', 'api ia console', 'web', () => invoke('ouvrir', { cible: 'https://platform.claude.com/settings/keys' }))]),
     r('network-wifi', 'Wi-Fi', 'wifi internet reseau'), r('bluetooth', 'Bluetooth', 'casque'), r('sound', 'Son', 'audio'), r('display', 'Affichage', 'ecran luminosite'), r('personalization-background', "Fond d'écran", 'wallpaper'),
   ];

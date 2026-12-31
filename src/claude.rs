@@ -28,8 +28,9 @@ fn cle() -> Option<String> {
     }
     None
 }
-pub fn connecte() -> bool { cle().is_some() || std::env::var("ANTHROPIC_API_KEY").is_ok_and(|v| !v.is_empty()) }
-fn client() -> Option<Client> { match cle() { Some(c) => Client::new(c).ok(), None if connecte() => Client::from_env().ok(), None => None } }
+pub fn connecte() -> bool { cle().is_some() }
+/// Seulement la clé confiée à Brise : une clé trouvée dans les variables du PC n'a pas été donnée pour cela.
+fn client() -> Option<Client> { Client::new(cle()?).ok() }
 
 #[derive(Serialize, Deserialize, schemars::JsonSchema, Clone)]
 pub struct Reponse {

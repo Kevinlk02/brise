@@ -9,6 +9,7 @@ mod fichiers;
 mod icones;
 mod installation;
 mod journal;
+mod maj;
 mod media;
 mod mesures;
 mod panneau;
@@ -22,7 +23,7 @@ mod voix;
 use serde::{Deserialize, Serialize};
 use std::{collections::HashMap, sync::{atomic::{AtomicBool, AtomicU8, Ordering::SeqCst}, Mutex, OnceLock}, thread, time::Duration};
 use tauri::{AppHandle, Emitter, Manager, PhysicalPosition, PhysicalSize, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent};
-use windows::{Win32::{Foundation::*, Graphics::Gdi::*, System::Threading::*, UI::{HiDpi::*, Input::KeyboardAndMouse::{VK_A, VK_N}, WindowsAndMessaging::*}}};
+use windows::{Win32::{Foundation::*, Graphics::Gdi::*, System::{LibraryLoader::{SetDefaultDllDirectories, LOAD_LIBRARY_SEARCH_SYSTEM32}, Threading::*}, UI::{HiDpi::*, Input::KeyboardAndMouse::{VK_A, VK_N}, WindowsAndMessaging::*}}};
 
 // Tailles des fenêtres (transparentes), en pixels à 100 %.
 const BARRE: (f64, f64) = (780., 600.);
@@ -254,7 +255,7 @@ fn media_temps() -> (f64, f64) { media::temps() }
 fn copies() -> (Vec<copies::Vue>, bool) { (copies::liste(), copies::PAUSE.load(SeqCst)) }
 #[tauri::command(async)]
 fn copie(action: String, id: Option<u32>) -> bool {
-    match action.as_str() { "reprendre" => copies::recopier(id.unwrap_or(0)), "vider" => { copies::vider(); true } "pause" => { copies::PAUSE.fetch_xor(true, SeqCst); true } _ => false }
+    match action.as_str() { "reprendre" => copies::recopier(id.unwrap_or(0)), "vider" => { copies::vider(); true } "pause" => { let p = !copies::PAUSE.fetch_xor(true, SeqCst); config::modifier(|c| c.copies_pause = p); true } _ => false }
 }
 #[tauri::command(async)]
 fn lire_notes() -> Vec<String> { std::fs::read_to_string(notes()).unwrap_or_default().lines().rev().filter_map(|l| l.strip_prefix("- ")).take(12).map(Into::into).collect() }
@@ -288,6 +289,11 @@ async fn connecter_claude(app: AppHandle, cle: String) -> std::result::Result<()
 fn oublier_claude(app: AppHandle) { claude::oublier_cle(); let _ = app.emit("compagnon", ()); }
 #[tauri::command(async)]
 fn fermer_app(id: String) -> usize { let v: Vec<_> = fenetres::Lecteur::default().lire().into_iter().filter(|f| f.app == id).collect(); v.iter().for_each(|f| fenetres::fermer(f.hwnd)); v.len() }
+/// Les nouvelles versions : chercher maintenant, ou installer celle qui est prête.
+#[tauri::command]
+async fn chercher_version() -> std::result::Result<Option<String>, String> { maj::chercher().await.map_err(Into::into) }
+#[tauri::command]
+async fn installer_version() -> std::result::Result<(), String> { maj::installer().await.map_err(Into::into) }
 fn notes() -> std::path::PathBuf { config::dossier().join("notes.txt") }
 #[tauri::command(async)]
 fn noter(texte: String) -> bool {
@@ -308,9 +314,9 @@ fn humeur(app: AppHandle, etat: String) { let _ = app.emit_to("ilot", "humeur", 
 #[tauri::command(async)]
 fn sonner() { systeme::sonner() }
 #[derive(Serialize)]
-struct Etat { dock: bool, ilot: bool, barre_windows_masquee: bool, demarrage: bool }
+struct Etat { dock: bool, ilot: bool, barre_windows_masquee: bool, demarrage: bool, annonces: bool, version: Option<String> }
 #[tauri::command(async)]
-fn etat() -> Etat { let c = config::lire(); Etat { dock: c.dock, ilot: c.ilot, barre_windows_masquee: c.barre_windows_masquee, demarrage: systeme::au_demarrage() } }
+fn etat() -> Etat { let c = config::lire(); Etat { dock: c.dock, ilot: c.ilot, barre_windows_masquee: c.barre_windows_masquee, demarrage: systeme::au_demarrage(), annonces: c.annonces, version: maj::nouvelle() } }
 #[tauri::command(async)]
 fn commande(app: AppHandle, nom: String, valeur: Option<f32>) {
     match nom.as_str() {
@@ -330,6 +336,7 @@ fn commande(app: AppHandle, nom: String, valeur: Option<f32>) {
         "demarrage" => systeme::basculer_demarrage(),
         "dock" => config::modifier(|c| c.dock = !c.dock),
         "ilot" => config::modifier(|c| c.ilot = !c.ilot),
+        "annonces" => config::modifier(|c| c.annonces = !c.annonces),
         "quitter" => app.exit(0),
         _ => {}
     }
@@ -437,6 +444,8 @@ fn creer(app: &AppHandle, nom: &str, l: f64, h: f64) -> tauri::Result<WebviewWin
         .transparent(true).decorations(false).shadow(false).resizable(false).maximizable(false)
         // Sans cela, Chromium cesse de dessiner quand il croit la fenêtre recouverte.
         .additional_browser_args(&format!("--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection,CalculateNativeWinOcclusion,Translate,AutofillServerCommunication,OptimizationHints,MediaRouter,SpareRendererForSitePerProcess,BackForwardCache --renderer-process-limit=1 --disable-background-networking --disable-component-update --disable-sync --disable-extensions --js-flags=--max-old-space-size=96{}", if cfg!(debug_assertions) { " --remote-debugging-port=9333" } else { "" }))
+        // Ces fenêtres n'affichent que les pages rangées dans Brise, jamais un site.
+        .on_navigation(|u| u.scheme() == "tauri" || u.host_str() == Some("tauri.localhost") || u.as_str() == "about:blank")
         .always_on_top(nom != "bureau").skip_taskbar(true).visible(false).focused(false).build()?;
     unsafe {
         let hw = HWND(f.hwnd()?.0 as _);
@@ -468,16 +477,21 @@ fn main() {
     if std::env::args().any(|a| a == "--restaurer") { systeme::masquer_barre_windows(false); bureau::montrer_windows(true); return; }
     unsafe { let _ = SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2); }
     if args.iter().any(|a| a == "--desinstaller") { return installation::desinstaller(); }
-    if let Ok(e) = std::env::current_exe() { if installation::est_installateur(&e) { return installation::installer(&e); } }
+    if let Ok(e) = std::env::current_exe() { if installation::est_installateur(&e) {
+        // Même règle pour ce que Windows charge en cours de route : System32, pas « Téléchargements ».
+        unsafe { let _ = SetDefaultDllDirectories(LOAD_LIBRARY_SEARCH_SYSTEM32); }
+        return if args.iter().any(|a| a == "--maj") { installation::mettre_a_jour(&e) } else { installation::installer(&e) };
+    } }
     // Les programmes lancés par leur nom ne doivent jamais venir du dossier courant.
     if let Ok(w) = std::env::var("SystemRoot") { let _ = std::env::set_current_dir(format!("{w}\\System32")); }
     let _verrou = unsafe { CreateMutexW(None, false, &config::nom("Local\\BriseInterface")) };
     if unsafe { GetLastError() } == ERROR_ALREADY_EXISTS { return; }
     if args.iter().any(|a| a == "--demarrage") { voile::lever(); }
     journal::noter(concat!("Brise ", env!("CARGO_PKG_VERSION"), " démarre"));
+    let a_jour = args.iter().any(|a| a == "--a-jour");
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![barre_fermee, demander_barre, lister_apps, icone, ouvrir, chercher_fichiers, fenetre, epingles, favoris, enregistrer_epingles, zone, fond, media_action, minuteur, mesures, batterie, media_temps, copies, copie, lire_notes, ecouter, voix_absente, voix_texte, barre_curseur, demande, chercher_dans_barre, compagnon, renommer, demander_claude, connecter_claude, oublier_claude, fermer_app, noter, ouvrir_notes, lire_statut, apparence, changer_apparence, cases_bureau, saisie_bureau, deplacer_icone, menu_icone, fin_ecoute, pret, ilot_priorite, humeur, sonner, etat, commande])
-        .setup(|app| {
+        .invoke_handler(tauri::generate_handler![barre_fermee, demander_barre, lister_apps, icone, ouvrir, chercher_fichiers, fenetre, epingles, favoris, enregistrer_epingles, zone, fond, media_action, minuteur, mesures, batterie, media_temps, copies, copie, lire_notes, ecouter, voix_absente, voix_texte, barre_curseur, demande, chercher_dans_barre, compagnon, renommer, demander_claude, chercher_version, installer_version, connecter_claude, oublier_claude, fermer_app, noter, ouvrir_notes, lire_statut, apparence, changer_apparence, cases_bureau, saisie_bureau, deplacer_icone, menu_icone, fin_ecoute, pret, ilot_priorite, humeur, sonner, etat, commande])
+        .setup(move |app| {
             let a = app.handle().clone();
             let _ = APP.set(a.clone());
             let barre = creer(&a, "barre", BARRE.0, BARRE.1)?;
@@ -517,6 +531,9 @@ fn main() {
                     }
                 });
             });
+            let b = a.clone();
+            maj::guetter(move |v| { let _ = b.emit_to("ilot", "version", v); });
+            if a_jour { let b = a.clone(); thread::spawn(move || { thread::sleep(Duration::from_secs(4)); let _ = b.emit_to("ilot", "a-jour", env!("CARGO_PKG_VERSION")); }); }
             let b = a.clone();
             copies::suivre(move || { let _ = b.emit_to("ilot", "copies", ()); });
             let b = a.clone();

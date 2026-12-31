@@ -8,8 +8,10 @@ fn cle() -> HSTRING { config::nom("Software\\Microsoft\\Windows\\CurrentVersion\
 const OUI: i32 = 100;
 
 fn dossier_de(var: &str) -> PathBuf { PathBuf::from(std::env::var(var).unwrap_or_default()) }
-fn dossier() -> PathBuf { dossier_de("LOCALAPPDATA").join("Programs").join("Brise") }
+pub fn dossier() -> PathBuf { dossier_de("LOCALAPPDATA").join("Programs").join("Brise") }
 fn programme() -> PathBuf { dossier().join("Brise.exe") }
+/// Cette Brise est-elle bien celle que l'installateur a posée ?
+pub fn est_installee(exe: &Path) -> bool { let c = |p: &Path| fs::canonicalize(p).ok(); c(exe).is_some() && c(exe) == c(&programme()) }
 fn raccourci() -> PathBuf { dossier_de("APPDATA").join("Microsoft/Windows/Start Menu/Programs/Brise.lnk") }
 
 /// Le navigateur renomme parfois le fichier (« Brise-Installation (1).exe ») : le début du nom suffit.
@@ -53,10 +55,14 @@ fn fermer_brise() -> bool {
     }
     true
 }
-/// Le gardien garde le fichier ouvert encore un instant après la fermeture.
+/// La copie se fait à côté, puis prend la place d'un coup : une coupure ne laisse jamais un programme à moitié écrit.
+/// Le gardien garde l'ancien fichier ouvert encore un instant après la fermeture.
 fn copier(de: &Path, vers: &Path) -> std::io::Result<()> {
-    let t = Instant::now();
-    loop { match fs::copy(de, vers) { Ok(_) => return Ok(()), Err(e) if t.elapsed() > Duration::from_secs(8) => return Err(e), Err(_) => thread::sleep(Duration::from_millis(300)) } }
+    let (t, neuf) = (Instant::now(), vers.with_extension("nouveau"));
+    fs::copy(de, &neuf)?;
+    // Le fichier copié ne doit plus porter la marque « téléchargé d'internet » : c'est l'utilisateur qui vient d'accepter.
+    let _ = fs::remove_file(format!("{}:Zone.Identifier", neuf.display()));
+    loop { match fs::rename(&neuf, vers) { Ok(_) => return Ok(()), Err(e) if t.elapsed() > Duration::from_secs(8) => { let _ = fs::remove_file(&neuf); return Err(e) }, Err(_) => thread::sleep(Duration::from_millis(300)) } }
 }
 fn poser_raccourci() -> Result<()> {
     crate::apps::com();
@@ -85,6 +91,20 @@ fn inscrire(taille: u64) {
     nombre(w!("NoRepair"), 1);
 }
 
+fn poser(moi: &Path) -> bool {
+    if let Err(e) = fs::create_dir_all(dossier()).and_then(|_| copier(moi, &programme())) { dire("L'installation n'a pas abouti", &format!("Windows a refusé la copie du programme :\n{e}\n\nUn antivirus peut en être la cause.")); return false; }
+    let _ = poser_raccourci();
+    inscrire(fs::metadata(programme()).map(|m| m.len()).unwrap_or(0));
+    true
+}
+/// Lancé par Brise, après le clic sur l'annonce : pas de question, elle se ferme, change et revient.
+pub fn mettre_a_jour(moi: &Path) {
+    if !fermer_brise() { return dire("Brise est encore ouverte", "La mise à jour n'a pas été faite. Ferme Brise, relance-la, puis réessaie."); }
+    let fait = poser(moi);
+    // En cas d'échec, l'ancienne version est intacte : elle revient.
+    let _ = Command::new(programme()).args(fait.then_some("--a-jour")).current_dir(dossier()).spawn();
+}
+
 pub fn installer(moi: &Path) {
     if tauri::webview_version().is_err() {
         return dire("Il manque un composant de Windows", "Brise a besoin de « Microsoft Edge WebView2 ». Il est déjà là sur Windows 11 et sur la plupart des Windows 10 à jour.\n\nInstalle-le depuis le site de Microsoft (cherche « WebView2 Runtime »), puis relance cette installation.");
@@ -96,12 +116,7 @@ pub fn installer(moi: &Path) {
         if deja { "Mettre à jour" } else { "Installer" }, (!systeme::au_demarrage()).then_some("Lancer Brise au démarrage de Windows"), TDCBF_CANCEL_BUTTON);
     if !ok { return; }
     if !fermer_brise() { return dire("Brise est encore ouverte", "Appuie sur Ctrl + Maj, tape « quitter », puis Entrée. Relance ensuite l'installation."); }
-    let fait = fs::create_dir_all(dossier()).and_then(|_| copier(moi, &programme()));
-    if let Err(e) = fait { return dire("L'installation n'a pas abouti", &format!("Windows a refusé la copie du programme :\n{e}\n\nUn antivirus peut en être la cause.")); }
-    // Le fichier copié ne doit plus porter la marque « téléchargé d'internet » : c'est l'utilisateur qui vient d'accepter.
-    let _ = fs::remove_file(format!("{}:Zone.Identifier", programme().display()));
-    let _ = poser_raccourci();
-    inscrire(fs::metadata(programme()).map(|m| m.len()).unwrap_or(0));
+    if !poser(moi) { return; }
     if demarrage { systeme::lancer_au_demarrage(&programme()); }
     let (lancer, _) = demander("Brise est installée",
         "Trois gestes à retenir :\n\n•  Ctrl + Maj : rechercher ou lancer quelque chose\n•  Ctrl tenu 3 secondes : parler à Zéphyr\n•  « quitter » dans la barre de recherche : tout remettre comme avant\n\nTu retrouveras Brise dans le menu Démarrer.", "Lancer Brise", None, TDCBF_CLOSE_BUTTON);
@@ -118,11 +133,12 @@ pub fn desinstaller() {
     // Une autre Brise, rangée ailleurs, garde son propre lancement au démarrage.
     if systeme::demarrage_vise(&programme()) { systeme::oublier_demarrage(); }
     let _ = fs::remove_file(raccourci());
+    let _ = fs::remove_dir_all(dossier().join("maj"));
     unsafe { let _ = RegDeleteTreeW(HKEY_CURRENT_USER, &cle()); }
     if tout { claude::oublier_cle(); let _ = fs::remove_dir_all(config::dossier()); let _ = fs::remove_dir_all(dossier_de("LOCALAPPDATA").join("io.github.kevinlk02.brise")); }
     dire("Brise est désinstallée", "Merci de l'avoir essayée.");
     // Un programme ne peut pas s'effacer lui-même : Windows s'en charge juste après sa fermeture.
-    let _ = Command::new("cmd.exe").raw_arg(format!("/d /c \"ping -n 4 127.0.0.1 >nul & del /q \"{}\" & rmdir \"{}\"\"", programme().display(), dossier().display())).creation_flags(0x0800_0000).spawn();
+    let _ = Command::new(dossier_de("SystemRoot").join("System32\\cmd.exe")).raw_arg(format!("/d /c \"%SystemRoot%\\System32\\ping.exe -n 4 127.0.0.1 >nul & del /q \"{}\" & rmdir \"{}\"\"", programme().display(), dossier().display())).creation_flags(0x0800_0000).spawn();
 }
 
 #[cfg(test)]
