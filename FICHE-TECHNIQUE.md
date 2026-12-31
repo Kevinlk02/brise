@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Version | 1.2.0 |
+| Version | 1.2.1 |
 | Système | Windows 11, 64 bits (essayée sur un PC Windows 11) |
 | Fichier | `Brise-Installation.exe`, 18 Mo, tout compris |
 | Écrit en | Rust et Tauri 2 ; l'interface est en HTML, CSS et JavaScript, sans bibliothèque |
@@ -42,7 +42,7 @@ Une Brise lancée depuis un autre dossier que celui de l'installateur ouvre seul
 
 ## La voix
 
-Par défaut (`"voix": "windows"` dans `config.json`), Brise lance la dictée de Windows (Windows + H). Elle écrit dans le logiciel, ou dans la barre ; la phrase part à Zéphyr après 1,5 s sans nouveau texte. Le petit panneau de Windows est rendu invisible pendant ce temps, puis remis (`panneau.rs`). Lancé à la main, il s'affiche normalement. Tant que la dictée n'a pas marché une fois sur le PC, ou après un échec, il reste visible : il peut avoir une question à poser. Avant chaque dictée, Brise vérifie le micro, internet et l'accord pour la voix en ligne, et note ce qui manque dans le journal.
+Par défaut (`"voix": "windows"` dans `config.json`), Brise lance la dictée de Windows (Windows + H). Elle écrit dans le logiciel, ou dans la barre ; la phrase part à Zéphyr après 1,5 s sans nouveau texte. Le petit panneau de Windows est rendu invisible pendant ce temps, puis remis (`panneau.rs`). Lancé à la main, il s'affiche normalement. Tant que la dictée n'a pas marché une fois sur le PC, ou après un échec, il reste visible : il peut avoir une question à poser. Avant chaque dictée, Brise vérifie le micro (branché, autorisé, pas coupé), internet et l'accord pour la voix en ligne, et note ce qui manque dans le journal.
 
 Avec `"voix": "locale"`, puis Brise relancée, la reconnaissance se fait sur le PC, sans internet, avec Whisper. Il faut Python 3 installé pour l'utilisateur, `pip install faster-whisper`, et un modèle déjà téléchargé : `large-v3-turbo` avec une carte NVIDIA, sinon `medium` ou `small`.
 

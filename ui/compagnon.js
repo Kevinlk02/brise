@@ -21,11 +21,13 @@ function dire(texte, humeur = 'content', apres = null) {
 }
 const PHRASES = {
   micro: ['Je n\'ai pas accès au micro. Clique ici pour vérifier.', 'ms-settings:privacy-microphone'],
+  'micro-coupe': ['Ton micro est coupé dans Windows, je ne t\'entends pas. Clique ici pour le rallumer.', null, () => setTimeout(rallumer)],
   moteur: ['Mon oreille n\'a pas démarré. Réessaie ; sinon, regarde le journal.'], silence: ['Je n\'ai rien entendu.'],
   'sans-micro': ['Je ne trouve aucun micro sur ce PC. Branche-en un, puis réessaie.'], internet: ['Il me faut internet pour t\'entendre. Vérifie ta connexion.', 'ms-settings:network-status'],
   accord: ['Windows veut ton accord pour la voix. Clique ici, active la reconnaissance vocale en ligne, puis réessaie.', 'ms-settings:privacy-speech'],
   dictee: ['La dictée n\'a pas démarré. Réessaie dans un champ de texte : si Windows affiche un message, suis-le.'],
 };
+async function rallumer() { await invoke('rallumer_micro') ? dire('C\'est rallumé. Vas-y, réessaie !') : dire('Windows garde le micro coupé. Regarde la touche micro de ton clavier.', 'perdu', () => invoke('ouvrir', { cible: 'ms-settings:sound' })); }
 const CLAUDE = { 'cle-refusee': 'Ta clé Claude est refusée. Reconnecte Claude depuis la recherche.', limite: 'Claude est très demandé. Réessaie dans un instant.', reseau: 'Je n\'arrive pas à joindre Claude.', refus: 'Je ne peux pas t\'aider là-dessus.', cle: 'Claude n\'est pas connecté.' };
 
 const SURS = /\.(pdf|docx?|xlsx?|pptx?|odt|ods|odp|txt|md|csv|rtf|jpe?g|png|webp|gif|bmp|svg|heic|mp[34]|m4a|wav|flac|mov|avi|mkv|webm|psd|ai|indd|prproj|aep|drp|blend|skp|pln|pla|dwg|dxf|ifc|3dm|obj|fbx|stl|zip|rar|7z)$/i;
@@ -110,7 +112,7 @@ export function ecouterCompagnon(i) {
     else if (etat === 'fin' && dictee) dire('C\'est écrit');
     else if (etat === 'reflechit') montrer('cherche', texte, true);
     else if (etat === 'fin') traiter(texte);
-    else { const [t, page] = PHRASES[texte] ?? [`L'écoute n'a pas marché (${texte}).`]; dire(t, 'perdu', page ? () => invoke('ouvrir', { cible: page }) : null); if (page) { clearTimeout(fin); fin = setTimeout(cacher, 12000); } }
+    else { const [t, page, geste] = PHRASES[texte] ?? [`L'écoute n'a pas marché (${texte}).`], apres = geste ?? (page ? () => invoke('ouvrir', { cible: page }) : null); dire(t, 'perdu', apres); if (apres) { clearTimeout(fin); fin = setTimeout(cacher, 12000); } }
   });
   // Un clic : suivre la proposition, arrêter l'écoute, ou fermer la bulle.
   $('#parole').onclick = () => { if (suite) { suite(); cacher(); } else if (parole.humeur === 'ecoute') invoke('ecouter'); else if (parole.humeur !== 'cherche') cacher(); };

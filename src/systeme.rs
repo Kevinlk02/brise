@@ -25,6 +25,18 @@ pub fn suivre_volume(f: impl Fn(u8, bool) + Send + 'static) {
 }
 pub fn muet() { unsafe { if let Ok(a) = audio() { let m = a.GetMute().unwrap_or_default().as_bool(); let _ = a.SetMute(!m, std::ptr::null()); } } }
 pub fn silence(oui: bool) { unsafe { if let Ok(a) = audio() { let _ = a.SetMute(oui, std::ptr::null()); } } }
+/// Les micros choisis dans Windows, pour l'usage courant et pour les appels.
+fn micros() -> Vec<IAudioEndpointVolume> {
+    com();
+    unsafe {
+        let Ok(e) = CoCreateInstance::<_, IMMDeviceEnumerator>(&MMDeviceEnumerator, None, CLSCTX_ALL) else { return vec![] };
+        [eConsole, eCommunications].into_iter().filter_map(|r| e.GetDefaultAudioEndpoint(eCapture, r).ok()?.Activate(CLSCTX_ALL, None).ok()).collect()
+    }
+}
+/// Le micro est branché et permis, mais coupé (touche du clavier, réglage du son) : la dictée écouterait dans le vide.
+pub fn micro_coupe() -> bool { let m = micros(); !m.is_empty() && m.iter().all(|a| unsafe { a.GetMute() }.unwrap_or_default().as_bool()) }
+/// Rallume le micro, à la demande de l'utilisateur seulement. Rend vrai s'il entend de nouveau.
+pub fn rallumer_micro() -> bool { for a in micros() { unsafe { let _ = a.SetMute(false, std::ptr::null()); } } !micro_coupe() }
 pub fn verrouiller() { unsafe { let _ = LockWorkStation(); } }
 pub fn veille() { unsafe { let _ = SetSuspendState(false, false, false); } }
 pub fn sonner() { unsafe { let _ = MessageBeep(MB_ICONASTERISK); } }

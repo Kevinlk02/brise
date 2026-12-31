@@ -85,7 +85,7 @@ pub fn par_windows() -> bool { crate::config::lire().voix != "locale" }
 /// Ce que la dictée de Windows demande avant de marcher.
 #[derive(Debug, Clone, Default)]
 #[allow(dead_code)] // version et langue : pour le journal
-struct Terrain { version: u32, accord: bool, micro_refuse: bool, micros: Option<usize>, internet: Option<bool>, langue: u16 }
+struct Terrain { version: u32, accord: bool, micro_refuse: bool, micro_coupe: bool, micros: Option<usize>, internet: Option<bool>, langue: u16 }
 fn terrain() -> Terrain {
     use windows::{core::*, Networking::Connectivity::{NetworkConnectivityLevel, NetworkInformation}, Win32::{System::Registry::*, UI::{Input::KeyboardAndMouse::GetKeyboardLayout, WindowsAndMessaging::{GetForegroundWindow, GetWindowThreadProcessId}}}};
     let texte = |r: HKEY, c: PCWSTR, v: PCWSTR| { let mut b = [0u16; 64]; let mut n = size_of_val(&b) as u32; unsafe { RegGetValueW(r, c, v, RRF_RT_REG_SZ, None, Some(b.as_mut_ptr() as _), Some(&mut n)).is_ok() }.then(|| String::from_utf16_lossy(b.split(|c| *c == 0).next().unwrap_or_default())) };
@@ -97,14 +97,14 @@ fn terrain() -> Terrain {
         version: texte(HKEY_LOCAL_MACHINE, w!("SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion"), w!("CurrentBuild")).and_then(|t| t.parse().ok()).unwrap_or(0),
         accord: lu && oui == 1 && !(cfg!(debug_assertions) && std::env::var_os("BRISE_SANS_ACCORD").is_some()),
         micro_refuse: [HKEY_LOCAL_MACHINE, HKEY_CURRENT_USER].into_iter().any(|r| texte(r, micro, w!("Value")).as_deref() == Some("Deny")),
-        micros: panneau::nombre_de_micros(), internet: Some(internet.unwrap_or(false)),
+        micro_coupe: crate::systeme::micro_coupe(), micros: panneau::nombre_de_micros(), internet: Some(internet.unwrap_or(false)),
         langue: unsafe { GetKeyboardLayout(GetWindowThreadProcessId(GetForegroundWindow(), None)).0 as usize as u16 },
     }
 }
 impl Terrain {
     /// Ce qui empêche sûrement la dictée, et que l'utilisateur peut régler.
     fn obstacle(&self) -> Option<&'static str> {
-        if self.micros == Some(0) { Some("sans-micro") } else if self.micro_refuse { Some("micro") } else if self.internet == Some(false) { Some("internet") } else if !self.accord { Some("accord") } else { None }
+        if self.micros == Some(0) { Some("sans-micro") } else if self.micro_refuse { Some("micro") } else if self.micro_coupe { Some("micro-coupe") } else if self.internet == Some(false) { Some("internet") } else if !self.accord { Some("accord") } else { None }
     }
 }
 /// L'accord a déjà été réclamé : au geste suivant, on laisse Windows essayer et poser sa question lui-même.
@@ -249,12 +249,13 @@ mod tests {
     }
     #[test]
     fn obstacles() {
-        let bon = Terrain { version: 26100, accord: true, micro_refuse: false, micros: Some(1), internet: Some(true), langue: 0x040c };
+        let bon = Terrain { version: 26100, accord: true, micro_refuse: false, micro_coupe: false, micros: Some(1), internet: Some(true), langue: 0x040c };
         assert_eq!(bon.obstacle(), None);
         assert_eq!(Terrain { micros: None, ..bon.clone() }.obstacle(), None);
         assert_eq!(Terrain { accord: false, ..bon.clone() }.obstacle(), Some("accord"));
         assert_eq!(Terrain { internet: Some(false), ..bon.clone() }.obstacle(), Some("internet"));
         assert_eq!(Terrain { micro_refuse: true, accord: false, ..bon.clone() }.obstacle(), Some("micro"));
+        assert_eq!(Terrain { micro_coupe: true, internet: Some(false), ..bon.clone() }.obstacle(), Some("micro-coupe"));
         assert_eq!(Terrain { micros: Some(0), ..bon }.obstacle(), Some("sans-micro"));
     }
     /// Sur un PC où la dictée marche, rien ne doit la bloquer.

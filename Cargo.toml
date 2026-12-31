@@ -1,6 +1,6 @@
 [package]
 name = "brise"
-version = "1.2.0"
+version = "1.2.1"
 edition = "2021"
 description = "Brise : une interface Windows légère (barre de recherche, dock, îlot)"
 
